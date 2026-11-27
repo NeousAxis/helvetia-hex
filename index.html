@@ -1865,7 +1865,8 @@ function renderImpact() {
     <div class="chart">${impactChart(S, r)}</div>
     ${body}
     ${r.status === "ok" && r.cr ? `<p class="note" style="margin:0">Engagement de référence : ${esc(r.cr.engagement)}${srcLink(r.cr.src)}</p>` : ""}
-    <p class="note">Méthode : rythme annuel moyen de l'indicateur entre la fin de l'année qui précède l'action et la dernière donnée, comparé à celui des cinq années précédentes. Ces chiffres décrivent l'évolution ; ils ne disent pas, à eux seuls, quelle part vient de l'action.</p>
+    ${simpleHowHTML()}
+    <p class="note">Ces chiffres décrivent l'évolution ; ils ne disent pas, à eux seuls, quelle part vient de l'action.</p>
   </div>`);
   const p = $("#panel");
   p.querySelectorAll("[data-ind]").forEach((b) => b.addEventListener("click", () => { S.ind = b.dataset.ind; renderImpact(); }));
@@ -2192,6 +2193,13 @@ function fmtRate(ind, x) {
   return a < 1e-9 ? "stable" : `${raw > 0 ? "hausse" : "baisse"} de ${num} par an`;
 }
 const indVerb = (ind) => (BIND.find((x) => x.k === ind).dir > 0 ? "hausse" : "baisse");
+function simpleHowHTML() {
+  return `<div class="sec guide"><h3>Comment lire ces chiffres</h3>
+    <p>Prenons le solaire. Pour tenir l'engagement de la Suisse, une commune doit installer chaque année une certaine quantité de panneaux solaires : c'est le <strong>rythme nécessaire</strong>.</p>
+    <p>On regarde combien elle en installait par an pendant les <strong>cinq années avant</strong> son action, puis combien elle en installe par an <strong>depuis</strong> son action.</p>
+    <p><strong>Exemple</strong> : si le rythme nécessaire est de 100 watts par habitant et par an, et que la commune en installe 25 par an, elle avance à <strong>25 %</strong> du rythme nécessaire. À 100 %, elle atteint l'objectif à temps.</p>
+    <p>La ligne <strong>« Suisse entière »</strong> donne les mêmes chiffres pour tout le pays, sur les mêmes années. Elle montre si la commune a accéléré plus ou moins que le reste du pays.</p></div>`;
+}
 function impactMap(ind) {
   const key = ind + "|" + ACTS.length;
   if (impactCache[key]) return impactCache[key];
@@ -2223,7 +2231,7 @@ function renderImpactLegend(el) {
   el.classList.add("explain");
   el.innerHTML = `<h3>Actions et rythme</h3>
     <div class="seg" role="group" aria-label="Indicateur mesuré">${Object.keys(IND).map((k) => `<button data-iind="${k}" aria-pressed="${k === impactInd}">${IND[k].name}</button>`).join("")}</div>
-    <p class="lead">Communes ayant mené une action : rythme de l'indicateur (${I.name.toLowerCase()}) depuis l'action, en pourcentage du rythme nécessaire pour atteindre l'engagement.</p>
+    <p class="lead">Communes ayant mené une action. La couleur indique à quelle vitesse elles avancent depuis l'action (${I.name.toLowerCase()}) : 100 % = assez vite pour atteindre l'objectif à temps, 25 % = quatre fois moins vite que nécessaire.</p>
     <div class="keys">${PACE_BINS.map((b) => `<span><i style="background:${b.col}"></i>${b.lab}</span>`).join("")}
       <span><i style="background:#56616a"></i>Action trop ancienne ou trop récente pour cet indicateur</span>
       <span><i style="background:#232d32;border:1px solid var(--rule)"></i>Aucune action enregistrée</span></div>
@@ -2244,7 +2252,7 @@ function showImpactOverview() {
   selected = null; selPath = null; dirty = true;
   const M = impactMap(impactInd), I = IND[impactInd], cr = critFor(impactInd), ch = cr ? engageCrit(cr, "ch", 0) : null;
   openPanel(head("Actions et rythme", "Rythme avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
-    <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">Pour chaque commune qui a mené une action (label Cité de l'énergie ou action déclarée), on mesure le rythme de l'indicateur pendant les cinq années qui précèdent l'action, puis depuis l'action, et on le rapporte au rythme nécessaire pour atteindre l'engagement correspondant.</p>
+    ${simpleHowHTML()}
     ${M.n ? `<div class="bigstats">
       <div class="bigstat"><b>${pctTxt(M.medB)}</b><span>rythme médian avant l'action, en % du rythme nécessaire</span></div>
       <div class="bigstat"><b>${pctTxt(M.medA)}</b><span>rythme médian depuis l'action</span></div>
