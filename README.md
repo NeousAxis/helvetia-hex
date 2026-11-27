@@ -1,8 +1,6 @@
 # Helvetia Hex
 
-Mesurer l'impact réel des actions écologiques menées sur le territoire par les administrations publiques. Communes, cantons et associations y déclarent leurs actions, et la carte suit leur effet année après année sur des indicateurs publics : solaire installé, chauffage renouvelable, voitures électriques, qualité de l'air. Chaque commune est comparée à des communes semblables qui n'ont pas agi, pour distinguer l'effet de l'action de la tendance générale.
-
-La carte couvre toute la Suisse en 7 060 cases hexagonales, construites à partir des données ouvertes fédérales.
+L'objectif de cette carte de la Suisse réelle en 7 060 cases hexagonales, construite à partir des données ouvertes fédérales, est de montrer l'impact des actions durables sur l'ensemble du territoire. Vous y trouverez : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. Communes, administrations et associations y déclarent leurs actions écologiques, et la carte mesure leur effet en comparant chaque commune à des communes semblables qui n'ont pas agi, avec un test placebo.
 
 Carte en ligne : https://regenereplus.ch/carte/ (un outil de [Régénère Plus](https://regenereplus.ch)).
 

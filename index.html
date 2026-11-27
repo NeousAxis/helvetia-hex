@@ -174,6 +174,14 @@ button { font: inherit; color: inherit; }
 .table .tr { display: grid; grid-template-columns: 1.3fr 0.8fr 1fr 1fr; gap: 6px; align-items: baseline; }
 .table .th { color: var(--mute); font-size: 11px; }
 .table .tr span { font-variant-numeric: tabular-nums; min-width: 0; }
+.helpbtn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--brass) 60%, var(--rule)); background: color-mix(in oklab, var(--slate) 92%, transparent); color: var(--paper); font: 600 13px var(--text); cursor: pointer; backdrop-filter: blur(6px); flex: none; }
+.helpbtn:hover { border-color: var(--brass); }
+.helpbtn svg { width: 18px; height: 18px; stroke: var(--brass); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.guide p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--paper); }
+.guide p:last-child { margin-bottom: 0; }
+.guide ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.5; }
+.guide strong { color: var(--paper); }
+.guide .key { display: inline-block; width: 18px; vertical-align: middle; margin-right: 6px; }
 .form-wrap { margin-top: 8px; }
 .form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .form-wrap summary { list-style: none; display: inline-flex; cursor: pointer; }
@@ -185,7 +193,8 @@ button { font: inherit; color: inherit; }
   .brand p { display: none; }
   .brand { padding: 7px 10px; }
   .brand h1 { font-size: 17px; white-space: nowrap; }
-  .search { flex: 1 1 auto; }
+  .search { flex: 1 1 0; min-width: 0; }
+  .brand { flex: none; }
   .leftcol { display: contents; }
   .lenses { position: absolute; z-index: 5; top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 0; right: 0; width: auto; max-height: none; border-radius: 0; border-left: 0; border-right: 0; display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 6px max(16px, env(safe-area-inset-left, 0px)); scrollbar-width: none; }
   .lenses::-webkit-scrollbar { display: none; }
@@ -206,6 +215,8 @@ button { font: inherit; color: inherit; }
   .panel-head h2 { font-size: 23px; }
   .mobile-only { display: block; }
   .tip { display: none; }
+  .helpbtn { width: 40px; padding: 0; justify-content: center; }
+  .helpbtn span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
@@ -216,8 +227,9 @@ button { font: inherit; color: inherit; }
   <div class="hud top">
     <div class="brand">
       <h1><span class="mark" aria-hidden="true"></span>Helvetia Hex</h1>
-      <p id="brand-sub">Mesurer l'impact réel des actions écologiques des administrations publiques sur le territoire.</p>
+      <p id="brand-sub">Montrer l'impact des actions durables sur l'ensemble du territoire suisse.</p>
     </div>
+    <button class="helpbtn" id="help" type="button" aria-label="Comment lire la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5M12 17v.2"></path></svg><span>Comment lire la carte</span></button>
     <div class="search" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
       <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Commune, canton, merveille" aria-label="Rechercher une commune, un canton ou une merveille" aria-controls="results">
@@ -1041,7 +1053,7 @@ function showNation() {
         ${v.map((x) => voteMeter(x.label, x.yes, x.turnout) + `<div class="note" style="margin-top:3px">${x.accepted ? "Acceptée" : "Rejetée"}. ${x.cantonsYes === 0 ? "Aucun canton ne l'a acceptée." : x.cantonsYes + " canton" + (x.cantonsYes > 1 ? "s l'ont acceptée." : " l'a acceptée.")}</div>`).join("")}
       </div>
       ${SR ? bilanHTML() : ""}
-      <div class="sec"><h3>Comment lire la carte</h3><p class="note">Chaque case couvre 5,8 km² sur la grille suisse LV95. Son terrain vient de la statistique de la superficie, son altitude du modèle numérique de swisstopo, ses habitants et emplois des recensements par hectare de l'OFS. Cliquez une ville, une case ou une ressource. Les rendements sont une transposition ludique de ces mesures, pas une statistique officielle.</p></div>
+      <div class="sec"><h3>Comment lire la carte</h3><p class="note" style="margin:0 0 8px">Choisissez une lentille à gauche, cliquez une commune, puis « Mesurer l'écart » pour voir l'effet d'une action. Le mode d'emploi explique chaque étape et le test placebo.</p><button class="btn small" data-guide>Ouvrir le mode d'emploi</button></div>
       <div class="sec sources"><h3>Sources</h3>${SOURCES}</div>
       <p class="note">Idée et grammaire visuelle inspirées de <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> d'Andrej Karpathy. Revenu, PIB cantonal et tourisme ne figurent pas encore dans cette première version.</p>
     </div>`);
@@ -1287,6 +1299,7 @@ function setupInput() {
   $("#zin").addEventListener("click", () => flyTo(zoomTarget(1.8), 250));
   $("#zout").addEventListener("click", () => flyTo(zoomTarget(1 / 1.8), 250));
   $("#zfit").addEventListener("click", () => flyTo(fitTarget(bounds())));
+  $("#help").addEventListener("click", () => { if (SR) showGuide(); else showNation(); });
   const q = $("#q");
   q.addEventListener("input", () => runSearch(q.value));
   q.addEventListener("focus", () => { if (q.value) runSearch(q.value); });
@@ -1586,6 +1599,7 @@ function wireV2(p) {
       else m.textContent = "L'enregistrement a échoué. Réessayez dans un instant.";
     }
   });
+  p.querySelectorAll("[data-guide]").forEach((b) => b.addEventListener("click", showGuide));
   const bt = p.querySelector("#bilan-type");
   if (bt) bt.addEventListener("change", () => { bilanType = bt.value; showNation(); });
 }
@@ -1718,6 +1732,38 @@ function impactChart(S, r) {
   </svg>
   <div class="spark-key"><span><i style="background:var(--brass)"></i>${esc(W.communes.n[S.c])}</span><span><i style="background:var(--paper)"></i>${tm ? "Communes semblables, ramenées au même départ" : "Moyenne suisse"}</span>${tm ? '<span><i style="background:var(--mute)"></i>Fourchette</span>' : ""}</div>`;
 }
+function readHTML() {
+  const line = (c, dash) => `<i class="key" style="height:0;border-top:${dash ? "2px dashed" : "3px solid"} ${c}"></i>`;
+  return `<div class="sec guide"><h3>Comment lire ce résultat</h3><ul>
+    <li>${line("var(--brass)")}<strong>La commune</strong> : son évolution réelle.</li>
+    <li>${line("var(--paper)", true)}<strong>Les communes semblables</strong> : leur évolution moyenne, ramenée au même point de départ. C'est ce qui se serait probablement passé sans l'action.</li>
+    <li><i class="key" style="height:10px;background:var(--mute);opacity:.4"></i><strong>La zone grise</strong> : de la commune semblable qui a le moins progressé à celle qui a le plus progressé.</li>
+    <li><strong>L'écart</strong> : la différence entre la commune et la moyenne des communes semblables. Si la courbe de la commune reste dans la zone grise, l'écart n'est pas plus grand que les différences habituelles entre communes : on ne peut pas l'attribuer à l'action.</li>
+  </ul><p>Une seule commune ne suffit pas pour conclure. Le bilan de toutes les communes ayant mené la même action, comparé au test placebo, se trouve dans la fiche « Suisse ».</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" data-guide>Comprendre le test placebo</button><button class="btn small" data-go="nation:0">Voir le bilan national</button></div></div>`;
+}
+function showGuide() {
+  selected = null; selPath = null; dirty = true;
+  try { localStorage.setItem("hh-guide", "1"); } catch (e) {}
+  let ex = "";
+  if (SR) {
+    const r = computeBilan("label").rows.pv;
+    if (r.n && r.mean !== null && r.placebo !== null) {
+      const sig = placeboVerdict(r);
+      ex = `<p><strong>Exemple réel.</strong> Les ${r.n} Cités de l'énergie mesurables ont gagné en moyenne ${fmtInd("pv", r.mean, true)} de solaire par rapport à leurs communes semblables, cinq ans après le label. Le test placebo donne ${fmtInd("pv", r.placebo, true)}, avec une marge de plus ou moins ${nf(2 * (r.placeboSe || 0))} W/hab. ${sig ? "L'écart des Cités de l'énergie dépasse nettement celui du placebo : l'effet est probablement réel." : "Les deux résultats se recouvrent : on ne peut donc pas affirmer que le label a, à lui seul, accéléré le solaire."}</p>`;
+    }
+  }
+  openPanel(head("Mode d'emploi", "Comment lire la carte", "") + `<div class="panel-body guide">
+    <p>L'objectif de cette carte est de montrer l'impact des actions durables sur l'ensemble du territoire suisse. Voici comment la lire.</p>
+    <div class="sec"><h3>1. Choisir ce que montre la carte</h3><p>La Suisse est découpée en 7 060 cases de 5,8 km². Chaque <strong>lentille</strong> (dans la liste à gauche, ou en bas sur téléphone) colore les cases selon un thème : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. La légende donne l'échelle des couleurs. Survolez ou touchez une case pour lire sa valeur.</p></div>
+    <div class="sec"><h3>2. Voir l'évolution dans le temps</h3><p>Les lentilles « Transition » ont un <strong>curseur d'années</strong>. Glissez-le, ou appuyez sur lecture pour faire défiler les années. Cochez « Variation depuis » pour voir ce qui a changé depuis une année de départ : en vert ce qui s'est amélioré, en rouge ce qui s'est dégradé.</p></div>
+    <div class="sec"><h3>3. Trouver les actions</h3><p>Les <strong>fanions verts</strong> marquent les communes qui ont mené une action : les Cités de l'énergie (label officiel) et les actions déclarées par les communes, administrations et associations. Cliquez une commune, ou cherchez-la en haut, pour voir ses actions ou en déclarer une.</p></div>
+    <div class="sec"><h3>4. Mesurer l'effet d'une action</h3><p>Dans la fiche d'une commune, <strong>« Mesurer l'écart »</strong> compare ce qui s'est passé dans la commune après l'action avec ce qui s'est passé, sur la même période, dans dix communes semblables (taille, densité, altitude, emplois, langue) qui n'ont pas mené ce type d'action. Ces communes semblables montrent l'évolution attendue sans l'action. La différence entre les deux s'appelle <strong>l'écart</strong>.</p></div>
+    <div class="sec"><h3>5. Le test placebo</h3><p>Un écart peut apparaître par simple hasard : deux communes semblables n'évoluent jamais exactement de la même façon. Le test placebo sert à vérifier que l'écart mesuré est plus grand que ce hasard.</p><p>Comme dans un essai de médicament, où l'on compare le vrai traitement à une pilule sans effet, on refait exactement le même calcul sur des <strong>communes qui n'ont mené aucune action</strong>, en leur attribuant une <strong>fausse date d'action tirée au sort</strong>. Puisqu'elles n'ont rien fait, leur écart devrait être proche de zéro.</p><ul><li>Si l'écart des vraies actions est <strong>nettement plus grand</strong> que celui du placebo, l'effet est probablement réel.</li><li>S'il est <strong>du même ordre</strong>, on ne peut pas conclure : l'écart peut venir du hasard ou des différences entre communes.</li></ul>${ex}<p>Le bilan complet, indicateur par indicateur, se trouve dans la fiche « Suisse », section « Mesurer l'impact des actions ».</p></div>
+    <div class="sec"><h3>À garder en tête</h3><p>Un écart n'est pas une preuve : les communes qui agissent sont souvent déjà plus engagées que les autres. Le chauffage et les voitures électriques ne sont suivis que depuis 2021 : pour une action plus ancienne, il n'existe pas de période « avant » sur ces indicateurs, et la carte l'indique au lieu de donner un faux résultat.</p></div>
+    <div><button class="btn small" data-go="nation:0">Voir le bilan national</button></div>
+  </div>`);
+}
 function renderImpact() {
   const S = impactState, c = S.c, cc = W.communes, I = IND[S.ind];
   selected = { type: "commune", c }; buildSelPath(); dirty = true;
@@ -1752,6 +1798,7 @@ function renderImpact() {
       <div class="seg" role="group" aria-label="Horizon">${[3, 5, 10].map((h) => `<button data-h="${h}" aria-pressed="${h === S.H}">${h} ans</button>`).join("")}</div></div>
     <div class="chart">${impactChart(S, r)}</div>
     ${verdict}
+    ${readHTML()}
     ${r.status === "ok" ? `<div class="sec"><h3>Communes de comparaison</h3><div class="chips">${r.twins.map((j) => `<span class="tag link" data-go="commune:${j}">${esc(cc.n[j])}</span>`).join("")}</div></div>` : ""}
     <p class="note">Méthode : la variation de la commune entre l'année qui précède l'action et l'horizon choisi est comparée à celle de ${S.type === "label" ? "communes sans label" : "communes sans action de ce type"} sur toute la période, choisies parmi les plus semblables (taille, densité, altitude, emplois, langue, degré d'urbanisation) puis selon leur niveau et leur tendance avant l'action. C'est un écart avec des communes semblables, pas une preuve que l'action en est la cause.</p>
   </div>`);
@@ -1763,23 +1810,30 @@ function renderImpact() {
 }
 
 /* bilan national d'un type d'action */
-function bilanHTML() {
-  const types = ["label"].concat([...new Set(ACTS.map((a) => a.type))].filter((t) => t !== "label"));
-  if (!types.includes(bilanType)) bilanType = "label";
-  const key = bilanType + "|" + ACTS.length;
+function computeBilan(type) {
+  const key = type + "|" + ACTS.length;
   if (!bilanCache[key]) {
     const acts = new Map();
-    for (const a of allActions()) if (a.type === bilanType) { const y = acts.get(a.c); if (y === undefined || a.year < y) acts.set(a.c, a.year); }
+    for (const a of allActions()) if (a.type === type) { const y = acts.get(a.c); if (y === undefined || a.year < y) acts.set(a.c, a.year); }
     const list = [...acts].map(([c, year]) => ({ c, year }));
     const rows = {};
     for (const ind of Object.keys(IND)) {
-      const cx_ = ctxFor(ind, bilanType);
+      const cx_ = ctxFor(ind, type);
       const pool = []; for (let j = 0; j < W.communes.n.length; j++) if (cx_.treatedYear(j) === null && W.communes.pop[j] > 0) pool.push(j);
       rows[ind] = Impact.program(cx_, list, IND[ind].H, pool);
     }
     bilanCache[key] = { rows, n: list.length };
   }
-  const B = bilanCache[key];
+  return bilanCache[key];
+}
+function placeboVerdict(r) {
+  const sd = Math.sqrt((r.se || 0) ** 2 + (r.placeboSe || 0) ** 2);
+  return Math.abs(r.mean - r.placebo) > 2 * sd;
+}
+function bilanHTML() {
+  const types = ["label"].concat([...new Set(ACTS.map((a) => a.type))].filter((t) => t !== "label"));
+  if (!types.includes(bilanType)) bilanType = "label";
+  const B = computeBilan(bilanType);
   const ci = (m, s, ind) => (m === null ? "n. d." : `${fmtInd(ind, m, true)}${s ? ` ± ${IND[ind].dec ? fmt1.format(2 * s) : nf(2 * s)}` : ""}`);
   const trs = Object.keys(IND).map((ind) => { const r = B.rows[ind]; return `<div class="tr"><span>${IND[ind].name}, ${IND[ind].H} ans</span><span>${r.n} / ${r.total}</span><span>${ci(r.mean, r.se, ind)}</span><span>${ci(r.placebo, r.placeboSe, ind)}</span></div>`; }).join("");
   const pv = B.rows.pv;
@@ -1793,7 +1847,9 @@ function bilanHTML() {
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">Type d'action <select id="bilan-type" class="sel">${types.map((t) => `<option value="${t}"${t === bilanType ? " selected" : ""}>${esc(AT[t] ? AT[t].n : t)}</option>`).join("")}</select></label>
     ${lead}
     <div class="table"><div class="tr th"><span>Indicateur</span><span>Mesurées</span><span>Écart moyen</span><span>Placebo</span></div>${trs}</div>
-    <p class="note" style="margin-top:6px">Ces indicateurs ne couvrent qu'une partie de ce que vise une action : un écart nul sur le solaire ne dit rien des autres effets d'un label ou d'un programme. « Mesurées » : actions ayant une période avant et assez de communes de comparaison. Le chauffage et les voitures électriques ne sont suivis que depuis 2021 : seules les actions récentes y sont mesurables. Les marges valent deux erreurs types.</p></div>`;
+    <p class="note" style="margin-top:8px"><strong>Placebo</strong> : le même calcul refait sur des communes qui n'ont mené aucune action, avec des dates tirées au sort. Comme elles n'ont rien fait, il devrait donner un écart proche de zéro. Si l'écart moyen des vraies actions ne s'en distingue pas, on ne peut pas conclure à un effet.</p>
+    <button class="btn small" data-guide style="margin-top:6px">Comprendre la mesure et le test placebo</button>
+    <p class="note" style="margin-top:8px">Ces indicateurs ne couvrent qu'une partie de ce que vise une action : un écart nul sur le solaire ne dit rien des autres effets d'un label ou d'un programme. « Mesurées » : actions ayant une période avant et assez de communes de comparaison. Le chauffage et les voitures électriques ne sont suivis que depuis 2021 : seules les actions récentes y sont mesurables. Les marges valent deux erreurs types.</p></div>`;
 }
 
 /* ---------- démarrage ---------- */
@@ -1801,7 +1857,10 @@ let fitted = false;
 function ensureFit() {
   // la carte ne se cale qu'une fois le canevas réellement dimensionné
   if (cw < 80 || ch < 80) return;
-  if (!fitted && cw > 760 && $("#panel").hidden && !selected) showNation();
+  if (!fitted && $("#panel").hidden && !selected) {
+    let seen = false; try { seen = localStorage.getItem("hh-guide") === "1"; } catch (e) {}
+    if (!seen && SR) showGuide(); else if (cw > 760) showNation();
+  }
   const ft = fitTarget(bounds(), 0.02);
   if (!(ft.s > 0)) return;
   fitS = ft.s; Object.assign(view, ft); fitted = true; dirty = true;
@@ -1823,7 +1882,7 @@ async function start() {
   let saved = null; try { saved = localStorage.getItem("hh-lens"); } catch (e) {}
   setLens(saved && LENS[saved] ? saved : "terrain");
   resize();
-  if (cw <= 760) $("#q").placeholder = "Rechercher";
+  if (cw <= 760) $("#q").placeholder = "Chercher";
   ensureFit();
   const onResize = () => {
     const had = fitted && view.s > 0;
