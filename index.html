@@ -234,7 +234,7 @@ button { font: inherit; color: inherit; }
 .bul-chip.mid { background: var(--slate-2); color: var(--paper); border: 1px solid var(--rule); }
 .bul-chip.bad { background: color-mix(in oklab, var(--no) 30%, transparent); color: #f3c2ad; }
 .strip { position: relative; height: 34px; margin: 2px 0 0; }
-.strip .trk { position: absolute; left: 0; right: 0; top: 12px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in oklab, var(--no) 55%, var(--ink)), color-mix(in oklab, var(--rule) 80%, var(--ink)) 50%, color-mix(in oklab, var(--yes) 60%, var(--ink))); }
+.strip .trk { position: absolute; left: 0; right: 0; top: 12px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #233c52, #7fb2c6); }
 .strip .mk { position: absolute; top: 6px; width: 2px; height: 20px; background: var(--paper); opacity: .75; transform: translateX(-1px); }
 .strip .pd { position: absolute; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .55; transform: translateX(-3px); }
 .strip .mk.ref { background: #9fc4e8; }
@@ -475,7 +475,7 @@ const C = () => W.communes;
 
 const LENSES = [
   { group: "Engagements", items: [
-    { id: "engage", name: "Tient-elle ses engagements ?", sw: "#5a9e78", kind: "engage", title: "Tient-elle ses engagements ?", desc: "" },
+    { id: "engage", name: "Rythme face aux engagements", sw: "#7fb2c6", kind: "engage", title: "Rythme face aux engagements", desc: "" },
     { id: "impact", name: "Effet des actions déclarées", sw: "#9fb0b0", kind: "impact", title: "Les actions écologiques ont-elles un effet ?", desc: "" },
   ]},
   { group: "Carte", items: [
@@ -534,7 +534,7 @@ function lensColor(l, i) {
     const c = cm[i];
     const g = c >= 0 ? engageCommune(c) : null;
     if (!g || g.n < 2) return shadeHex("#2b343a", shade[i] * 0.05);
-    return shadeHex(BAND[g.band].col, shade[i] * 0.04);
+    return shadeHex(PACE_BINS[binOf(g.ratio)].col, shade[i] * 0.04);
   }
   if (l.kind === "impact") {
     const c = cm[i];
@@ -1914,53 +1914,56 @@ function renderImpact() {
   ensureVisible(W.communes.h[c]);
 }
 
-/* engagements: vitesse observée face à la vitesse exigée */
-const BAND = {
-  depasse: { n: "Dépasse ses engagements", s: "Dépasse", col: "#2f6f52" },
-  tient: { n: "Tient ses engagements", s: "Tient", col: "#5a9e78" },
-  retard: { n: "En retard", s: "En retard", col: "#e2c58f" },
-  attente: { n: "Attentisme", s: "Attentisme", col: "#d8885f" },
-  recule: { n: "Recule", s: "Recule", col: "#b5523a" },
-};
-const BAND_ORDER = ["depasse", "tient", "retard", "attente", "recule"];
-function bandOf(r) { return r >= 1.25 ? "depasse" : r >= 1 ? "tient" : r >= 0.5 ? "retard" : r > 0 ? "attente" : "recule"; }
-function bandChip(b) { return `<span class="band" style="background:${BAND[b].col}${b === "depasse" || b === "recule" ? ";color:#fff" : ""}">${BAND[b].s}</span>`; }
-const noteOf = (r) => 10 * clamp(r, 0, 1);
-const fmtNote = (x) => fmt1.format(Math.floor(x * 10 + 1e-9) / 10).replace(/,0$/, ""); // arrondi vers le bas: 4,99 ne s'affiche jamais 5
+/* engagements: constat chiffré, sans jugement. Pour chaque critère: valeur actuelle,
+   rythme observé, rythme nécessaire pour atteindre l'objectif à la date fixée, et année
+   d'atteinte si le rythme observé se maintient. */
+const PACE_BINS = [
+  { min: 1, lab: "100 % ou plus", col: "#b9dde6" },
+  { min: 0.75, lab: "75 à 99 %", col: "#7fb2c6" },
+  { min: 0.5, lab: "50 à 74 %", col: "#4f86a3" },
+  { min: 0.25, lab: "25 à 49 %", col: "#335d7c" },
+  { min: -Infinity, lab: "moins de 25 %", col: "#233c52" },
+];
+const binOf = (r) => PACE_BINS.findIndex((b) => r >= b.min);
+function pctTxt(r) { return r >= 1 ? "100 % ou plus" : r <= 0 ? "0 %" : Math.round(100 * r) + " %"; }
+function reachTxt(m) {
+  if (!m) return "";
+  if (m.met) return "objectif déjà atteint";
+  if (!(m.pace > 0)) return "le rythme actuel ne réduit pas l'écart";
+  const y = Math.round(m.t0 + m.gap / m.pace);
+  return y > 2150 ? "objectif atteint après 2150 au rythme actuel" : `objectif atteint vers ${y} au rythme actuel`;
+}
 // mesure d'un critère pour une commune (sc "c"), un canton ("k") ou la Suisse ("ch")
 function engageCrit(cr, sc, c) {
   const S = bStats(cr.k), cc = W.communes;
   const pick = (St) => (sc === "c" ? St.vals[c] : sc === "k" ? St.kt[cc.kt[c]] : St.ch);
   const v = pick(S); if (v === null || v === undefined || !Number.isFinite(v)) return null;
-  const better = BIND.find((x) => x.k === cr.k).dir;
-  if (better * (v - cr.target) >= 0) return { v, met: true, ratio: 2, band: "depasse", note: 10, need: 0, pace: 0, proj: v };
-  const left = cr.year - tNow(cr.k); if (left <= 0) return null;
+  const dir = BIND.find((x) => x.k === cr.k).dir;
+  if (dir * (v - cr.target) >= 0) return { v, met: true, ratio: 1.25, need: 0, pace: 0, proj: v };
+  const t0 = tNow(cr.k), left = cr.year - t0; if (left <= 0) return null;
   const pk = cr.proxy || cr.k, P = bStats(pk);
   const now = pick(P), past = sc === "c" ? P.pvals[c] : sc === "k" ? P.ktPast[cc.kt[c]] : P.chPast;
   if (now === null || now === undefined || past === null || past === undefined) return null;
   const rate = (now - past) / (tNow(pk) - tPast(pk));
-  const pace = cr.proxy ? rate : better * rate;       // vers l'objectif, par an
-  const need = Math.abs(cr.target - v) / left;
-  const ratio = pace / need;
-  const proj = v + better * pace * left;
-  return { v, met: false, ratio, band: bandOf(ratio), note: noteOf(ratio), need, pace, proj: better > 0 ? Math.min(cr.target, proj) : Math.max(cr.target, proj), left };
+  const pace = cr.proxy ? rate : dir * rate;          // vers l'objectif, par an
+  const gap = Math.abs(cr.target - v), need = gap / left;
+  const proj = v + dir * pace * left;
+  return { v, met: false, ratio: pace / need, need, pace, gap, t0, proj: dir > 0 ? Math.min(cr.target, proj) : Math.max(cr.target, proj) };
 }
-// mesure d'un critère en Europe ou dans le monde: deux points datés tirés des références
+// Europe ou monde: deux points datés tirés des références, chacun face à son propre objectif
 function engageExt(cr, lv) {
   const d = REFS.engagements.levels && REFS.engagements.levels[lv] && REFS.engagements.levels[lv][cr.k];
   if (!d) return null;
-  const better = BIND.find((x) => x.k === cr.k).dir, v = d.now, target = d.target !== undefined ? d.target : cr.target, year = d.year || cr.year;
-  if (better * (v - target) >= 0) return { v, met: true, ratio: 2, band: "depasse", note: 10, d };
+  const dir = BIND.find((x) => x.k === cr.k).dir, v = d.now, target = d.target !== undefined ? d.target : cr.target, year = d.year || cr.year;
+  if (dir * (v - target) >= 0) return { v, met: true, ratio: 1.25, d };
   const left = year - d.nowYear; if (left <= 0) return null;
-  const pace = better * (d.now - d.past) / (d.nowYear - d.pastYear), need = Math.abs(target - v) / left, ratio = pace / need;
-  return { v, met: false, ratio, band: bandOf(ratio), note: noteOf(ratio), need, pace, d, target, year };
+  const pace = dir * (d.now - d.past) / (d.nowYear - d.pastYear), gap = Math.abs(target - v), need = gap / left;
+  return { v, met: false, ratio: pace / need, need, pace, gap, t0: d.nowYear, d, target, year };
 }
 function engageAgg(list) {
   const ok = list.filter(Boolean);
   if (!ok.length) return null;
-  // moyenne des rapports (bornés), la note et la catégorie en découlent: elles restent toujours cohérentes
-  const r = ok.reduce((a, x) => a + clamp(x.ratio, -0.5, 1.25), 0) / ok.length;
-  return { n: ok.length, ratio: r, band: bandOf(r), note: noteOf(r) };
+  return { n: ok.length, ratio: ok.reduce((a, x) => a + clamp(x.ratio, -0.5, 1.25), 0) / ok.length };
 }
 const ENG_CACHE = new Map();
 function engageCommune(c) {
@@ -1973,76 +1976,70 @@ function engageLevel(sc, c) { return engageAgg(REFS.engagements.criteria.map((cr
 function engageTip(c) {
   if (c < 0) return "";
   const g = engageCommune(c);
-  if (!g || g.n < 2) return "Pas assez de données pour noter cette commune.";
-  return `${fmtNote(g.note)}/10, ${BAND[g.band].n.toLowerCase()} (${g.n} critères). Cliquez pour le détail.`;
+  if (!g || g.n < 2) return "Pas assez de données pour cette commune.";
+  return `Rythme actuel : ${pctTxt(g.ratio)} du rythme nécessaire (moyenne de ${g.n} critères). Cliquez pour le détail.`;
 }
 function srcLink(u) { return /^https:\/\//.test(u || "") ? ` <a href="${esc(u)}" target="_blank" rel="noopener">source</a>` : ""; }
+const ENG_LEAD = "Pour chaque commune : la vitesse à laquelle elle avance vers les objectifs climatiques fixés par la loi suisse, en pourcentage de la vitesse nécessaire pour les atteindre à la date prévue.";
 function renderEngageLegend(el) {
   el.classList.add("explain");
-  const E = REFS.engagements;
-  el.innerHTML = `<h3>Tient-elle ses engagements ?</h3>
-    <p class="lead">La Suisse s'est engagée, avec l'Accord de Paris, à réduire ses émissions. Chaque commune est notée sur 10 selon la vitesse à laquelle elle avance, comparée à la vitesse nécessaire pour tenir ces engagements.</p>
-    <div class="keys">${BAND_ORDER.map((b) => `<span><i style="background:${BAND[b].col}"></i>${BAND[b].n}</span>`).join("")}<span><i style="background:#2b343a;border:1px solid var(--rule)"></i>Pas assez de données</span></div>
-    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-eng">Voir la Suisse, l'Europe et le monde</button></div>`;
+  el.innerHTML = `<h3>Rythme face aux engagements</h3>
+    <p class="lead">${ENG_LEAD}</p>
+    <div class="keys">${PACE_BINS.map((b) => `<span><i style="background:${b.col}"></i>${b.lab}</span>`).join("")}<span><i style="background:#2b343a;border:1px solid var(--rule)"></i>Données insuffisantes</span></div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-eng">Suisse, Europe et monde</button></div>`;
   const b = el.querySelector("#lg-eng"); if (b) b.addEventListener("click", showEngageOverview);
 }
-function scaleHTML() {
-  return `<div class="eng-scale">${BAND_ORDER.map((b) => `<span><i style="background:${BAND[b].col}"></i><span><b>${BAND[b].n}</b> : ${({ depasse: "avance au moins un quart plus vite que nécessaire, ou objectif déjà atteint", tient: "avance assez vite pour atteindre l'objectif à temps", retard: "avance, mais pas assez vite (entre la moitié et la totalité de la vitesse nécessaire)", attente: "avance moins de la moitié de la vitesse nécessaire : on laisse traîner", recule: "s'éloigne de l'objectif" })[b]}</span></span>`).join("")}</div>`;
-}
-function critLabel(cr) { return `<b>${esc(cr.name)}</b>`; }
 function critNeedTxt(cr, m) {
   const d = BIND.find((x) => x.k === cr.k), u = d.unit === "%" ? " point" : " " + d.unit, pl = (x) => (d.unit === "%" && Math.abs(x) >= 2 ? "s" : ""), num = (x) => (d.dec ? fmt1.format(x) : nf(x));
-  if (m.met) return `Objectif déjà atteint : ${fmtB(cr.k, m.v)}.`;
-  return `Aujourd'hui ${fmtB(cr.k, m.v)}. Il faut avancer de <b>${num(m.need)}${u}${pl(m.need)} par an</b> d'ici ${cr.year} ; rythme actuel : <b>${num(m.pace)}${u}${pl(m.pace)} par an</b>${m.proj !== undefined ? `. À ce rythme : ${fmtB(cr.k, m.proj)} en ${cr.year}` : ""}.`;
+  if (m.met) return `Aujourd'hui ${fmtB(cr.k, m.v)} : objectif déjà atteint.`;
+  return `Aujourd'hui ${fmtB(cr.k, m.v)}. Rythme nécessaire pour ${cr.year} : <b>${num(m.need)}${u}${pl(m.need)} par an</b>. Rythme actuel : <b>${num(m.pace)}${u}${pl(m.pace)} par an</b>. Valeur en ${cr.year} si ce rythme se maintient : ${fmtB(cr.k, m.proj)} ; ${reachTxt(m)}.`;
 }
+const lvRowHTML = (lab, m, me, nTot) => `<span class="${me ? "me" : ""}">${esc(lab)}${m && m.n && m.n < nTot ? ` <small style="color:var(--mute)">(${m.n} critère${m.n > 1 ? "s" : ""})</small>` : ""}</span><span>${m ? pctTxt(m.ratio) : "n. d."}</span><span>${m && m.gap !== undefined ? `<small style="color:var(--mute)">${esc(reachTxt(m))}</small>` : ""}</span>`;
 function engageBlockHTML(c) {
   if (!REFS || !REFS.engagements) return "";
-  const E = REFS.engagements, cc = W.communes, K = W.cantons[cc.kt[c]], g = engageCommune(c);
-  const kg = engageLevel("k", c), chg = engageLevel("ch", c), eug = engageLevel("eu"), wg = engageLevel("world");
-  const lvRow = (lab, m, me) => `<span class="${me ? "me" : ""}">${esc(lab)}${m && m.n && m.n < E.criteria.length ? ` <small style="color:var(--mute)">(${m.n} critère${m.n > 1 ? "s" : ""})</small>` : ""}</span><span>${m ? fmtNote(m.note) + "/10" : "n. d."}</span><span>${m ? bandChip(m.band) : ""}</span>`;
+  const E = REFS.engagements, cc = W.communes, K = W.cantons[cc.kt[c]], g = engageCommune(c), nT = E.criteria.length;
   const crits = E.criteria.map((cr) => {
     const m = engageCrit(cr, "c", c);
     const rows = [[cc.n[c], m, true], [K.n, engageCrit(cr, "k", c)], ["Suisse", engageCrit(cr, "ch", c)], ["Europe", engageExt(cr, "eu")], ["Monde", engageExt(cr, "world")]];
-    return `<div class="eng-crit"><h4><span>${esc(cr.name)}</span>${m ? bandChip(m.band) : '<span class="na">pas de données</span>'}</h4>
+    return `<div class="eng-crit"><h4><span>${esc(cr.name)}</span><span>${m ? pctTxt(m.ratio) : '<span class="na">pas de données</span>'}</span></h4>
       <p>Engagement : ${esc(cr.engagement)}${srcLink(cr.src)}</p>
       ${m ? `<p>${critNeedTxt(cr, m)}</p>` : ""}
-      <div class="eng-lv">${rows.map(([l, mm, me]) => lvRow(l, mm, me)).join("")}</div>
-      ${E.levels && E.levels.eu && E.levels.eu[cr.k] ? `<p style="font-size:11px">Europe jugée sur son propre objectif. ${esc(E.levels.eu[cr.k].label)}${srcLink(E.levels.eu[cr.k].src)}. ${esc(E.levels.eu[cr.k].note || "")}</p>` : ""}
+      <div class="eng-lv">${rows.map(([l, mm, me]) => lvRowHTML(l, mm, me, 1)).join("")}</div>
+      ${E.levels && E.levels.eu && E.levels.eu[cr.k] ? `<p style="font-size:11px">Europe : rythme mesuré face à son propre objectif. ${esc(E.levels.eu[cr.k].label)}${srcLink(E.levels.eu[cr.k].src)}. ${esc(E.levels.eu[cr.k].note || "")}</p>` : ""}
       ${cr.method ? `<p style="font-size:11px">${esc(cr.method)}</p>` : ""}</div>`;
   }).join("");
-  const head = g ? `<div class="eng-big"><span class="nt">${fmtNote(g.note)}<small>/10</small></span><p>${bandChip(g.band)}<br>${esc(cc.n[c])} avance à ${g.ratio >= 1 ? "un rythme suffisant" : `environ ${Math.round(100 * clamp(g.ratio, 0, 1))} % du rythme nécessaire`} pour tenir les engagements climatiques de la Suisse (${g.n} critères mesurés).</p></div>` : `<p class="note">Pas assez de données pour noter cette commune.</p>`;
-  const cmp = `<div class="eng-lv">${lvRow(cc.n[c], g, true)}${lvRow(K.n, kg)}${lvRow("Suisse", chg)}${lvRow("Europe", eug)}${lvRow("Monde", wg)}</div>`;
-  return `<div class="sec"><h3>Tient-elle ses engagements ?</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Note sur 10 : la vitesse à laquelle elle avance, divisée par la vitesse nécessaire pour atteindre chaque objectif à temps. 10 sur 10 signifie qu'elle avance assez vite. <button class="btn small" data-engov style="margin-top:6px">Comment la note est calculée</button></p>${crits}</div></div>`;
+  const head = g ? `<div class="eng-big"><span class="nt">${g.ratio >= 1 ? "100 %" : pctTxt(g.ratio)}</span><p>${esc(cc.n[c])} avance à ${g.ratio >= 1 ? "100 % ou plus" : pctTxt(g.ratio)} du rythme nécessaire pour atteindre, aux dates fixées par la loi, les objectifs climatiques de la Suisse (moyenne de ${g.n} critères).</p></div>` : `<p class="note">Données insuffisantes pour cette commune.</p>`;
+  const cmp = `<div class="eng-lv">${lvRowHTML(cc.n[c], g, true, nT)}${lvRowHTML(K.n, engageLevel("k", c), false, nT)}${lvRowHTML("Suisse", engageLevel("ch", c), false, nT)}${lvRowHTML("Europe", engageLevel("eu"), false, nT)}${lvRowHTML("Monde", engageLevel("world"), false, nT)}</div>`;
+  return `<div class="sec"><h3>Rythme face aux engagements</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Rythme actuel divisé par le rythme nécessaire. 100 % : au rythme actuel, l'objectif est atteint à la date prévue. <button class="btn small" data-engov style="margin-top:6px">Méthode et sources</button></p>${crits}</div></div>`;
 }
 function showEngageOverview() {
   selected = null; selPath = null; dirty = true;
-  const E = REFS.engagements, cc = W.communes;
-  const cnt = {}; BAND_ORDER.forEach((b) => (cnt[b] = 0)); let tot = 0;
+  const E = REFS.engagements, cc = W.communes, nT = E.criteria.length;
+  const cnt = PACE_BINS.map(() => 0); let tot = 0;
   const big = [];
-  for (let c = 0; c < cc.n.length; c++) { const g = engageCommune(c); if (!g || g.n < 2) continue; cnt[g.band]++; tot++; if (cc.pop[c] >= 30000) big.push([c, g]); }
-  big.sort((a, b) => b[1].note - a[1].note);
-  const chg = engageLevel("ch", 0), eug = engageLevel("eu"), wg = engageLevel("world");
-  const lv = (lab, m) => `<span>${esc(lab)}${m && m.n ? ` <small style="color:var(--mute)">(${m.n} critère${m.n > 1 ? "s" : ""})</small>` : ""}</span><span>${m ? fmtNote(m.note) + "/10" : "n. d."}</span><span>${m ? bandChip(m.band) : ""}</span>`;
+  for (let c = 0; c < cc.n.length; c++) { const g = engageCommune(c); if (!g || g.n < 2) continue; cnt[binOf(g.ratio)]++; tot++; if (cc.pop[c] >= 30000) big.push([c, g]); }
+  big.sort((a, b) => cc.n[a[0]].localeCompare(cc.n[b[0]], "fr"));
   const em = E.emissions || {};
   const emRow = (lab, d) => {
-    if (!d) return lv(lab, null);
+    if (!d) return "";
     const pace = d.pace !== undefined ? d.pace : (d.past - d.now) / (d.nowYear - d.pastYear);
     const need = d.need !== undefined ? d.need : (d.now - d.target) / (d.targetYear - d.nowYear);
-    const r = pace <= 0 ? -1 : need <= 0 ? 2 : pace / need;
-    return lv(lab, { note: noteOf(r), band: bandOf(r) });
+    const r = pace <= 0 ? 0 : need <= 0 ? 1.25 : pace / need;
+    return `<span>${esc(lab)}</span><span>${pace <= 0 ? "0 %" : pctTxt(r)}</span><span><small style="color:var(--mute)">${pace <= 0 ? "les émissions augmentent" : "du rythme nécessaire"}</small></span>`;
   };
   const emTxt = (lab, d) => (d ? `<p class="note" style="margin:0"><b>${esc(lab)}</b> : ${esc(d.text)}${srcLink(d.src)}</p>` : "");
   const pb = (E.boundaries || []).map((b) => `<div><span>${b.local ? "●" : "○"}</span><span><b>${esc(b.name)}</b> : ${esc(b.status)}${srcLink(b.src)}</span></div>`).join("");
-  openPanel(head("Engagements", "Tient-on nos engagements ?", `<span class="tag">Accord de Paris</span><span class="tag">Limites planétaires</span><span class="tag">ODD</span>`) + `<div class="panel-body">
+  openPanel(head("Engagements", "Rythme face aux engagements", `<span class="tag">Accord de Paris</span><span class="tag">Limites planétaires</span><span class="tag">ODD</span>`) + `<div class="panel-body">
     <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">${esc(E.intro)}</p>
-    <div class="sec"><h3>La note sur 10</h3><p class="note" style="margin:0 0 6px">Pour chaque critère, on compare la vitesse à laquelle un territoire avance avec la vitesse nécessaire pour atteindre l'objectif à la date promise. 10 sur 10 : il avance assez vite. 5 sur 10 : il avance deux fois trop lentement.</p>${scaleHTML()}</div>
-    <div class="sec"><h3>Les communes suisses</h3><div class="eng-dist">${BAND_ORDER.map((b) => `<i style="width:${(100 * cnt[b] / Math.max(1, tot)).toFixed(1)}%;background:${BAND[b].col}" title="${BAND[b].n} : ${cnt[b]}"></i>`).join("")}</div>
-      <p class="note" style="margin:0">${BAND_ORDER.filter((b) => cnt[b]).map((b) => `${BAND[b].s.toLowerCase()} : ${nf(cnt[b])}`).join(" · ")} (sur ${nf(tot)} communes notées)</p></div>
-    <div class="sec"><h3>Suisse, Europe, monde</h3><p class="note" style="margin:0 0 6px">Mêmes critères que les communes, quand les données existent. L\'Europe est jugée sur son propre objectif solaire.</p><div class="eng-lv">${lv("Suisse", chg)}${lv("Europe", eug)}${lv("Monde", wg)}</div></div>
-    ${em.CH || em.EU || em.World ? `<div class="sec"><h3>Émissions totales face à l'Accord de Paris</h3><div class="eng-lv">${emRow("Suisse", em.CH)}${emRow("Union européenne", em.EU)}${emRow("Monde", em.World)}</div><div style="display:grid;gap:4px;margin-top:6px">${emTxt("Suisse", em.CH)}${emTxt("Union européenne", em.EU)}${emTxt("Monde", em.World)}</div></div>` : ""}
-    <div class="sec"><h3>Grandes villes</h3><div class="rank">${big.map(([c, g]) => `<button data-go="commune:${c}"><span>${esc(cc.n[c])}</span><span>${fmtNote(g.note)}/10 ${bandChip(g.band)}</span></button>`).join("")}</div></div>
+    <div class="sec"><h3>Ce qui est mesuré</h3><p class="note" style="margin:0">Pour chaque critère : la valeur actuelle, le rythme observé ces dernières années, le rythme nécessaire pour atteindre l'objectif à la date fixée, et l'année où l'objectif serait atteint si le rythme observé se maintient. Le pourcentage est le rythme observé divisé par le rythme nécessaire : 100 % signifie que l'objectif est atteint à la date prévue.</p></div>
+    <div class="sec"><h3>Les communes suisses</h3><div class="eng-dist">${PACE_BINS.map((b, i) => `<i style="width:${(100 * cnt[i] / Math.max(1, tot)).toFixed(1)}%;background:${b.col}" title="${b.lab} : ${cnt[i]}"></i>`).join("")}</div>
+      <div class="eng-scale">${PACE_BINS.map((b, i) => `<span><i style="background:${b.col}"></i><span>${b.lab} du rythme nécessaire : ${nf(cnt[i])} communes</span></span>`).join("")}</div>
+      <p class="note" style="margin:0">${nf(tot)} communes avec au moins deux critères mesurables.</p></div>
+    <div class="sec"><h3>Suisse, Europe, monde</h3><p class="note" style="margin:0 0 6px">Mêmes critères que les communes quand les données existent. L'Europe est mesurée face à son propre objectif solaire.</p><div class="eng-lv">${lvRowHTML("Suisse", engageLevel("ch", 0), false, nT)}${lvRowHTML("Europe", engageLevel("eu"), false, nT)}${lvRowHTML("Monde", engageLevel("world"), false, nT)}</div></div>
+    ${em.CH || em.EU || em.World ? `<div class="sec"><h3>Émissions totales et Accord de Paris</h3><div class="eng-lv">${emRow("Suisse", em.CH)}${emRow("Union européenne", em.EU)}${emRow("Monde", em.World)}</div><div style="display:grid;gap:4px;margin-top:6px">${emTxt("Suisse", em.CH)}${emTxt("Union européenne", em.EU)}${emTxt("Monde", em.World)}</div></div>` : ""}
+    <div class="sec"><h3>Villes de plus de 30 000 habitants</h3><div class="rank">${big.map(([c, g]) => `<button data-go="commune:${c}"><span>${esc(cc.n[c])}</span><span>${pctTxt(g.ratio)}</span></button>`).join("")}</div></div>
     <div class="sec"><h3>Les critères</h3>${E.criteria.map((cr) => `<p class="note" style="margin:0 0 6px"><b>${esc(cr.name)}</b> : ${esc(cr.engagement)}${srcLink(cr.src)} ${cr.method ? esc(cr.method) : ""}${cr.odd ? ` ODD ${esc(cr.odd)}.` : ""}</p>`).join("")}</div>
-    ${pb ? `<div class="sec"><h3>Les 9 limites planétaires</h3>${E.boundariesNote ? `<p class="note" style="margin:0 0 6px">${esc(E.boundariesNote)}</p>` : ""}<div class="eng-pb">${pb}</div><p class="note" style="margin-top:6px">● mesurée par la note ; ○ pas mesurable commune par commune avec les données ouvertes actuelles.</p></div>` : ""}
+    ${pb ? `<div class="sec"><h3>Les 9 limites planétaires</h3>${E.boundariesNote ? `<p class="note" style="margin:0 0 6px">${esc(E.boundariesNote)}</p>` : ""}<div class="eng-pb">${pb}</div><p class="note" style="margin-top:6px">● couverte par les critères ; ○ pas mesurable commune par commune avec les données ouvertes actuelles.</p></div>` : ""}
     ${E.odd ? `<div class="sec"><h3>Objectifs de développement durable (ODD)</h3><p class="note" style="margin:0">${esc(E.odd.text)}${srcLink(E.odd.src)}</p></div>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
@@ -2052,11 +2049,11 @@ function showEngageOverview() {
 /* bilan de transition d'une commune */
 let REFS = null;
 const BIND = [
-  { k: "pv", name: "Solaire installé", art: "le solaire", unit: "W/hab", dir: 1, dec: 0, src: "Puissance solaire installée par habitant, Office fédéral de l'énergie" },
-  { k: "heat", name: "Chauffage renouvelable", art: "le chauffage renouvelable", unit: "%", dir: 1, dec: 1, src: "Part des bâtiments, Reporter Énergie" },
-  { k: "ecar", name: "Voitures électriques", art: "les voitures électriques", unit: "%", dir: 1, dec: 1, src: "Part des voitures de tourisme immatriculées, Reporter Énergie" },
-  { k: "no2", name: "Dioxyde d'azote dans l'air", art: "la qualité de l'air (dioxyde d'azote)", unit: "µg/m³", dir: -1, dec: 1, src: "Moyenne annuelle modélisée, Office fédéral de l'environnement" },
-  { k: "fos", name: "Bâtiments chauffés au gaz ou au mazout", art: "la sortie du gaz et du mazout", unit: "%", dir: -1, dec: 0, src: "Registre fédéral des bâtiments", note: "Source différente du chauffage renouvelable ci-dessus : les deux parts ne s'additionnent pas exactement." },
+  { k: "pv", rk: "pour la puissance solaire par habitant (1re = la plus élevée)", name: "Solaire installé", art: "le solaire", unit: "W/hab", dir: 1, dec: 0, src: "Puissance solaire installée par habitant, Office fédéral de l'énergie" },
+  { k: "heat", rk: "pour la part de chauffage renouvelable (1re = la plus élevée)", name: "Chauffage renouvelable", art: "le chauffage renouvelable", unit: "%", dir: 1, dec: 1, src: "Part des bâtiments, Reporter Énergie" },
+  { k: "ecar", rk: "pour la part de voitures électriques (1re = la plus élevée)", name: "Voitures électriques", art: "les voitures électriques", unit: "%", dir: 1, dec: 1, src: "Part des voitures de tourisme immatriculées, Reporter Énergie" },
+  { k: "no2", rk: "pour le dioxyde d'azote (1re = la concentration la plus basse)", name: "Dioxyde d'azote dans l'air", art: "la qualité de l'air (dioxyde d'azote)", unit: "µg/m³", dir: -1, dec: 1, src: "Moyenne annuelle modélisée, Office fédéral de l'environnement" },
+  { k: "fos", rk: "pour la part de bâtiments chauffés au gaz ou au mazout (1re = la plus basse)", name: "Bâtiments chauffés au gaz ou au mazout", art: "la sortie du gaz et du mazout", unit: "%", dir: -1, dec: 0, src: "Registre fédéral des bâtiments", note: "Source différente du chauffage renouvelable ci-dessus : les deux parts ne s'additionnent pas exactement." },
 ];
 const BCACHE = {};
 function bVal(k, c, past) {
@@ -2095,7 +2092,6 @@ function bRank(list, vals, c, dir) {
   return better + 1;
 }
 function fmtB(k, v) { const d = BIND.find((x) => x.k === k); return (d.dec && !Number.isInteger(v) ? fmt1.format(v) : nf(v)) + " " + d.unit; }
-function chip(p) { return p >= 2 / 3 ? '<span class="bul-chip good">En avance</span>' : p <= 1 / 3 ? '<span class="bul-chip bad">En retard</span>' : '<span class="bul-chip mid">Dans la moyenne</span>'; }
 function stripHTML(k, c, refs, peers) {
   const S = bStats(k), v = S.vals[c];
   const marks = [{ v: S.ch, cls: "", t: "Suisse" }, { v: S.kt[W.communes.kt[c]], cls: "", t: "Canton" }].concat(refs);
@@ -2103,10 +2099,10 @@ function stripHTML(k, c, refs, peers) {
   let lo = Math.min(...pv_), hi = Math.max(...pv_);
   for (const m of marks.concat([{ v }])) if (m.v !== null && m.v !== undefined) { lo = Math.min(lo, m.v); hi = Math.max(hi, m.v); }
   if (hi - lo < 1e-9) hi = lo + 1;
-  const x = (val) => { let t = (val - lo) / (hi - lo); if (S.dir < 0) t = 1 - t; return Math.max(0, Math.min(100, 100 * t)); };
+  const x = (val) => Math.max(0, Math.min(100, 100 * (val - lo) / (hi - lo)));
   const mk = marks.filter((m) => m.v !== null && m.v !== undefined).map((m) => `<i class="mk ${m.cls}" style="left:${x(m.v).toFixed(1)}%" title="${esc(m.t)} : ${esc(fmtB(k, m.v))}"></i>`).join("");
   const dots = peers.filter((j) => j !== c).map((j) => `<i class="pd" style="left:${x(S.vals[j]).toFixed(1)}%" title="${esc(W.communes.n[j])} : ${esc(fmtB(k, S.vals[j]))}"></i>`).join("");
-  return `<div class="strip" aria-hidden="true"><span class="trk"></span>${dots}${mk}<span class="me" style="left:${x(v).toFixed(1)}%"></span><span class="end" style="left:0">moins bien</span><span class="end" style="right:0">mieux</span></div>`;
+  return `<div class="strip" aria-hidden="true"><span class="trk"></span>${dots}${mk}<span class="me" style="left:${x(v).toFixed(1)}%"></span><span class="end" style="left:0">${esc(fmtB(k, lo))}</span><span class="end" style="right:0">${esc(fmtB(k, hi))}</span></div>`;
 }
 function natPast(k) {
   if (k === "fos") return null;
@@ -2119,14 +2115,14 @@ function fmtTr(k, t) {
 }
 function bulletinHTML(c) {
   const cc = W.communes, K = W.cantons[cc.kt[c]], name = cc.n[c], isBig = cc.pop[c] >= 30000;
-  const groups = { good: [], mid: [], bad: [] };
+  const ranks = [];
   const blocks = BIND.map((d) => {
     const S = bStats(d.k), v = S.vals[c];
     if (v === null) return `<div class="bul-ind"><div class="bul-top"><strong>${d.name}</strong><span class="na">pas de données</span></div></div>`;
     // groupe de comparaison: les grandes villes pour une ville, sinon les 40 communes les plus semblables
     const peers = (isBig ? S.big : SR.twins.i[c].concat([c])).filter((j) => S.vals[j] !== null);
-    const rp = bRank(peers, S.vals, c, d.dir), p = 1 - (rp - 1) / Math.max(1, peers.length - 1);
-    groups[p >= 2 / 3 ? "good" : p <= 1 / 3 ? "bad" : "mid"].push(d.art);
+    const rp = bRank(peers, S.vals, c, d.dir);
+    ranks.push(`${rp}<sup>e</sup> ${d.rk}`);
     const r = bRank(S.sorted, S.vals, c, d.dir);
     const kl = S.sorted.filter((j) => cc.kt[j] === cc.kt[c]), rk = bRank(kl, S.vals, c, d.dir);
     const bm = (REFS && REFS.benchmarks && REFS.benchmarks[d.k]) || [];
@@ -2136,13 +2132,9 @@ function bulletinHTML(c) {
     const pv = bVal(d.k, c, true), trend = pv !== null && pv !== undefined ? v - pv : null, tch = natPast(d.k);
     const refTxt = bm.map((b) => `<span class="kref">${esc(b.label)}</span> ${b.approx ? "environ " : ""}${esc(fmtB(d.k, b.value))}${b.year ? " (" + esc(String(b.year)) + ")" : ""}${/^https:\/\//.test(b.src || "") ? ` <a href="${esc(b.src)}" target="_blank" rel="noopener">source</a>` : ""}`).join(" · ");
     let trTxt = "";
-    if (trend !== null && tch !== null) {
-      const better = d.dir * (trend - tch) > 0;
-      trTxt = `<div class="bul-refs">Depuis ${bWhen(d.k, true)} : <b>${fmtTr(d.k, trend)}</b>, contre ${fmtTr(d.k, tch)} pour la Suisse, ${d.dir > 0 ? (better ? "une progression plus rapide que la moyenne" : "une progression plus lente que la moyenne") : (better ? "une baisse plus rapide que la moyenne" : "une baisse plus lente que la moyenne")}.</div>`;
-    }
+    if (trend !== null && tch !== null) trTxt = `<div class="bul-refs">Évolution depuis ${bWhen(d.k, true)} : <b>${fmtTr(d.k, trend)}</b> (Suisse : ${fmtTr(d.k, tch)}).</div>`;
     return `<div class="bul-ind">
       <div class="bul-top"><strong>${d.name}</strong><span>${fmtB(d.k, v)}</span></div>
-      <div>${chip(p)}</div>
       ${stripHTML(d.k, c, refs, peers)}
       <div class="bul-refs"><b>${rp}<sup>e</sup></b> sur ${peers.length} ${isBig ? "villes de plus de 30 000 habitants" : "(elle et ses communes semblables)"} · ${nf(r)}<sup>e</sup> sur ${nf(S.N)} communes suisses · ${rk}<sup>e</sup> sur ${kl.length} dans le canton</div>
       <div class="bul-refs">Moyenne suisse ${fmtB(d.k, S.ch)} · ${esc(K.ab)} ${S.kt[cc.kt[c]] === null ? "n. d." : fmtB(d.k, S.kt[cc.kt[c]])}${refTxt ? " · " + refTxt : ""}</div>
@@ -2152,11 +2144,9 @@ function bulletinHTML(c) {
     </div>`;
   }).join("");
   const peerTxt = isBig ? `aux ${bStats("pv").big.length - 1} autres villes suisses de plus de 30 000 habitants` : `aux ${SR.twins.i[c].length} communes suisses qui lui ressemblent le plus (taille, densité, altitude, emplois, langue)`;
-  const part = (arr, txt) => (arr.length ? `${txt} pour ${arr.join(", ")}` : "");
-  const sent = [part(groups.good, "en avance"), part(groups.mid, "dans la moyenne"), part(groups.bad, "en retard")].filter(Boolean).join(" ; ");
-  const sum = `<div class="bul-head">Comparée ${peerTxt}, <b>${esc(name)}</b> est ${sent}.<br><span style="color:var(--mute);font-size:12px">Sur chaque barre, le point doré montre sa position, les petits points ses communes de comparaison, les traits blancs la moyenne suisse et celle du canton${REFS ? ", les traits bleus l'Europe et le monde" : ""}.</span></div>`;
+  const sum = `<div class="bul-head">Position de <b>${esc(name)}</b> parmi ${isBig ? "les villes suisses de plus de 30 000 habitants" : "ses communes semblables (taille, densité, altitude, emplois, langue)"} : ${ranks.join(" ; ")}.<br><span style="color:var(--mute);font-size:12px">Sur chaque barre, de la valeur la plus basse à la plus haute : le point doré pour ${esc(name)}, les petits points pour les communes de comparaison, les traits blancs pour la moyenne suisse et celle du canton${REFS ? ", les traits bleus pour l'Europe et le monde" : ""}.</span></div>`;
   const obj = objHTML(c);
-  return `${engageBlockHTML(c)}<div class="sec"><h3>Comparée aux autres communes</h3><div class="bul">${sum}${blocks}${obj}</div></div>`;
+  return `${engageBlockHTML(c)}<div class="sec"><h3>Valeurs et comparaisons</h3><div class="bul">${sum}${blocks}${obj}</div></div>`;
 }
 function tOf(k, kk) {
   const d = SR[k].dates && SR[k].dates[kk];
@@ -2187,8 +2177,7 @@ function trajHTML(o, scope, c) {
   const d = BIND.find((x) => x.k === o.ind), pd = BIND.find((x) => x.k === r.pk);
   const u = d.unit === "%" ? " point" : " " + d.unit, num = (x) => fmt1.format(x), pl = (x) => (d.unit === "%" && x >= 2 ? "s" : "");
   const cible = o.ind === "fos" ? "plus aucun bâtiment chauffé au gaz ou au mazout" : `${fmtB(o.ind, o.target)} de ${d.name.toLowerCase()}`;
-  return `<div class="bul-traj"><span class="bul-chip ${r.ok ? "good" : "bad"}">${r.ok ? "En bonne voie" : "Pas en bonne voie"}</span>
-    <span>Aujourd'hui : ${fmtB(o.ind, r.v)} ${o.ind === "fos" ? "des bâtiments chauffés au gaz ou au mazout" : "de " + d.name.toLowerCase()}. Pour atteindre ${cible} en ${o.year}, il faudrait ${o.target < r.v ? "faire baisser cette part de" : "gagner"} ${num(r.need)}${u}${pl(r.need)} par an. Rythme observé depuis ${r.since}${o.proxy ? ` (progression du ${pd.name.toLowerCase()})` : ""} : ${num(Math.max(0, r.pace))}${u}${pl(r.pace)} par an. À ce rythme, on serait à <b>${fmtB(o.ind, r.proj)}</b> en ${o.year}.</span></div>`;
+  return `<div class="bul-traj"><span>Aujourd'hui : ${fmtB(o.ind, r.v)} ${o.ind === "fos" ? "des bâtiments chauffés au gaz ou au mazout" : "de " + d.name.toLowerCase()}. Pour atteindre ${cible} en ${o.year}, il faudrait ${o.target < r.v ? "faire baisser cette part de" : "gagner"} ${num(r.need)}${u}${pl(r.need)} par an. Rythme observé depuis ${r.since}${o.proxy ? ` (progression du ${pd.name.toLowerCase()})` : ""} : ${num(Math.max(0, r.pace))}${u}${pl(r.pace)} par an. Si ce rythme se maintient : <b>${fmtB(o.ind, r.proj)}</b> en ${o.year}.</span></div>`;
 }
 function objHTML(c) {
   if (!REFS || !REFS.targets) return "";
@@ -2258,13 +2247,13 @@ function renderImpactLegend(el) {
     <div class="seg" role="group" aria-label="Indicateur mesuré">${Object.keys(IND).map((k) => `<button data-iind="${k}" aria-pressed="${k === impactInd}">${IND[k].name}</button>`).join("")}</div>
     <p class="lead">Chaque commune colorée a mené une action. On compare son évolution (${I.name.toLowerCase()}) à celle de dix communes semblables qui n'ont rien fait.</p>
     <div class="keys">
-      <span><i style="background:${DIV[5]}"></i>Mieux que ses communes semblables</span>
+      <span><i style="background:${DIV[5]}"></i>Progression plus forte que ses communes semblables</span>
       <span><i style="background:${DIV[2]}"></i>Comme elles</span>
-      <span><i style="background:${DIV[0]}"></i>Moins bien qu'elles</span>
+      <span><i style="background:${DIV[0]}"></i>Progression plus faible qu'elles</span>
       <span><i style="background:#56616a"></i>Action trop ancienne ou trop récente pour être mesurée</span>
       <span><i style="background:#232d32;border:1px solid var(--rule)"></i>Aucune action connue</span>
     </div>
-    <p class="lead" style="margin:0 0 6px">En moyenne, une commune qui a agi fait mieux que <strong>${sur10(M.m1)}</strong> de ses communes semblables. Une commune qui n'a rien fait : <strong>${sur10(M.m2)}</strong>. Sans aucun effet, on attendrait 5 sur 10.</p>
+    <p class="lead" style="margin:0 0 6px">En moyenne, une commune qui a agi a progressé davantage que <strong>${sur10(M.m1)}</strong> de ses communes semblables. Une commune qui n'a rien fait : <strong>${sur10(M.m2)}</strong>. Sans aucun effet, on attendrait 5 sur 10.</p>
     <span class="pill ${V.cls}">${V.txt}</span>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-guide">Comment lire la carte</button><button class="btn small" id="lg-over">Voir le résultat</button></div>`;
   el.querySelectorAll("[data-iind]").forEach((b) => b.addEventListener("click", () => { impactInd = b.dataset.iind; buildFills(); renderLegend(); dirty = true; if (!$("#panel").hidden && $("#panel").dataset.view === "impact") showImpactOverview(); }));
@@ -2276,7 +2265,7 @@ function impactTip(c) {
   const e = impactMap(impactInd).res.get(c), I = IND[impactInd];
   if (!e) return "Aucune action connue dans cette commune.";
   if (e.score === null) return `${e.a.title} (${e.a.year}) : pas mesurable sur ${I.name.toLowerCase()}.`;
-  return `${e.a.title} (${e.a.year}) : a fait mieux que ${Math.round(e.score * e.r.n)} communes semblables sur ${e.r.n}. Cliquez pour le détail.`;
+  return `${e.a.title} (${e.a.year}) : a progressé davantage que ${Math.round(e.score * e.r.n)} communes semblables sur ${e.r.n}. Cliquez pour le détail.`;
 }
 function showImpactOverview() {
   selected = null; selPath = null; dirty = true;
@@ -2292,7 +2281,7 @@ function showImpactOverview() {
     </div>
     <div class="compare">${bar("Ont agi", M.m1, "#5a9e78")}${bar("Rien fait", M.m2, "#9fb0b0")}</div>
     <div><span class="pill ${V.cls}">${V.txt}</span></div>
-    <p class="note" style="margin:0">Le trait blanc marque 5 sur 10, ce qu'on attend du simple hasard. ${M.z > 2 ? "Les communes qui ont agi font un peu mieux que celles qui n'ont rien fait, et cet écart dépasse ce que le hasard produit d'habitude." : "Les deux résultats sont proches : sur cet indicateur, on ne voit pas de différence nette entre les communes qui ont agi et les autres. Cela ne prouve pas que les actions sont inutiles : leurs effets peuvent porter sur d'autres domaines ou demander plus de temps."}</p>
+    <p class="note" style="margin:0">Le trait blanc marque 5 sur 10, ce qu'on attend du simple hasard. ${M.z > 2 ? "Les communes qui ont agi progressent un peu plus que celles qui n'ont rien fait, et cet écart dépasse ce que le hasard produit d'habitude." : "Les deux résultats sont proches : sur cet indicateur, on ne voit pas de différence nette entre les communes qui ont agi et les autres. Cela ne prouve pas que les actions sont inutiles : leurs effets peuvent porter sur d'autres domaines ou demander plus de temps."}</p>
     ${best.length ? `<div class="sec"><h3>Les plus grands écarts positifs</h3><div class="rank">${best.map((e) => `<button data-imp="${e.a.c}"><span>${esc(cc.n[e.a.c])}</span><span>${fmtInd(impactInd, e.r.gap, true)}</span></button>`).join("")}</div></div>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-guide>Comment lire la carte</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);

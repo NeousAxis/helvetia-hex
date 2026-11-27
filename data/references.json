@@ -246,7 +246,7 @@
   }
  },
  "engagements": {
-  "intro": "La Suisse a signé l'Accord de Paris et l'a inscrit dans la loi sur le climat (zéro émission nette en 2050, avec des étapes par secteur) et la loi sur l'énergie. La note vérifie, commune par commune, si l'on avance assez vite pour tenir ces engagements, si on les dépasse, ou si on laisse traîner. L'Europe et le monde sont jugés sur leurs propres engagements.",
+  "intro": "La Suisse a ratifié l'Accord de Paris et l'a inscrit dans la loi sur le climat (zéro émission nette en 2050, avec des étapes par secteur) et dans la loi sur l'énergie. Cette vue mesure, commune par commune, le rythme actuel de la transition et le compare au rythme nécessaire pour atteindre ces objectifs aux dates prévues. L'Europe et le monde sont mesurés face à leurs propres engagements.",
   "criteria": [
    {
     "k": "pv",
@@ -267,7 +267,7 @@
     "year": 2050,
     "proxy": "heat",
     "odd": "7.2 et 13.2",
-    "method": "Part des bâtiments chauffés au gaz ou au mazout : registre fédéral des bâtiments. Rythme : progression annuelle de la part de chauffage renouvelable depuis 2021 (Reporter Énergie), une autre source. Le palier de 2040 étant plus exigeant, cette note est plutôt indulgente."
+    "method": "Part des bâtiments chauffés au gaz ou au mazout : registre fédéral des bâtiments. Rythme : progression annuelle de la part de chauffage renouvelable depuis 2021 (Reporter Énergie), une autre source. Le palier de 2040 étant plus exigeant, ce calcul est plutôt favorable."
    },
    {
     "k": "ecar",
@@ -387,7 +387,7 @@
    }
   ],
   "odd": {
-   "text": "La note couvre les ODD 7.2 (énergie renouvelable), 13.2 (climat), 3.9 et 11.6 (qualité de l'air). L'Office fédéral de la statistique suit les 17 ODD pour la Suisse (système MONET 2030) ; le Cercle Indicateurs compare 16 cantons et 29 villes sur une trentaine d'indicateurs de développement durable.",
+   "text": "Les critères couvrent les ODD 7.2 (énergie renouvelable), 13.2 (climat), 3.9 et 11.6 (qualité de l'air). L'Office fédéral de la statistique suit les 17 ODD pour la Suisse (système MONET 2030) ; le Cercle Indicateurs compare 16 cantons et 29 villes sur une trentaine d'indicateurs de développement durable.",
    "src": "https://www.are.admin.ch/dam/fr/sd-web/ggoT7t7QiDtd/Portrait%20CI%20FR%20Nov25.pdf"
   },
   "boundariesNote": "Bilan 2025 : 7 limites sur 9 sont franchies dans le monde, toutes en aggravation (Planetary Health Check, Institut de Potsdam)."
