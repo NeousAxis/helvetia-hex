@@ -31,9 +31,28 @@ $ok = with_store(function (array &$store) use ($id, $t) {
     if ($i === null || !isset($store['actions'][$i]['confirm_hash']) || !hash_equals($store['actions'][$i]['confirm_hash'], hsh('c:' . $t))) {
         return false;
     }
+    // adresse reconnue et valeur vraisemblable: publication; sinon, en attente de vérification par Régénère Plus
+    if (!empty($store['actions'][$i]['review'])) {
+        $store['actions'][$i]['status'] = 'review';
+        $store['actions'][$i]['confirmed_at'] = gmdate('c');
+        unset($store['actions'][$i]['confirm_hash']);
+        return 'review';
+    }
     $store['actions'][$i]['status'] = 'published';
     $store['actions'][$i]['published_at'] = gmdate('c');
     unset($store['actions'][$i]['confirm_hash']);
-    return true;
+    return 'published';
 });
+if ($ok === 'review') {
+    // avis à la modération: texte fixe, seuls le nom officiel de la commune et l'intitulé généré y figurent
+    $c = cfg();
+    if (!empty($c['mod_email'])) {
+        $isData = ($a['kind'] ?? '') === 'data';
+        send_mail((string) $c['mod_email'], 'Helvetia Hex : une déclaration attend votre validation',
+            "Bonjour,\n\nUne déclaration confirmée par e-mail attend votre validation avant publication.\n\n"
+            . "Commune : " . $name . "\n" . ($isData ? "Donnée : " . $a['title'] : "Action déclarée") . "\n\n"
+            . "Page de modération : " . rtrim($c['site_url'], '/') . "/api/admin.php\n");
+    }
+    page('Déclaration confirmée', $summary . '<p>Merci. Votre déclaration est confirmée. Elle sera publiée après vérification par Régénère Plus, car l\'adresse utilisée n\'est pas encore reconnue comme celle d\'une administration de cette commune, ou la valeur s\'écarte fortement des statistiques publiques.</p><p>Gardez l\'e-mail : il contient le lien pour la retirer.</p>');
+}
 page($ok ? 'Déclaration publiée' : 'Lien inactif', $ok ? $summary . '<p>La déclaration apparaît maintenant sur la carte. Gardez l\'e-mail : il contient le lien pour la retirer.</p>' : '<p>Ce lien a expiré ou a déjà été utilisé.</p>');

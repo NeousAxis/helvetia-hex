@@ -78,6 +78,7 @@ def config(mode):
             "    'mail_envelope' => 'hello@regenereplus.ch',\n"
             f"    'mail_mode' => {php_str(mail_mode)},\n"
             "    'daily_mail_cap' => 300,\n"
+            f"    'mod_email' => {php_str(sec.get('mod_email', 'hello@regenereplus.ch'))},\n"
             f"    'pepper' => {php_str(sec['pepper'])},\n"
             f"    'admin_key' => {php_str(sec['admin_key'])},\n"
             "];\n")
@@ -112,6 +113,23 @@ with open(os.path.join(ROOT, "data", "world.json"), encoding="utf-8") as f:
     W = json.load(f)
 with open(os.path.join(OUT, "api", "data", "communes.json"), "w", encoding="utf-8") as f:
     json.dump({str(n): name for n, name in zip(W["communes"]["nr"], W["communes"]["n"])}, f, ensure_ascii=False)
+# référence pour le contrôle des déclarations: canton de chaque commune et valeurs fédérales par année
+with open(os.path.join(ROOT, "data", "series.json"), encoding="utf-8") as f:
+    SR = json.load(f)
+CC = W["communes"]
+def yearly(block, i, years=None):
+    ys = block["years"]
+    return {str(y): v for y, v in zip(ys, block["com"][i]) if v is not None and (years is None or y >= years)}
+fos_year = SR["heating"]["date"][-4:]
+ref = {"kt": {}, "fed": {}}
+for i, nr in enumerate(CC["nr"]):
+    ref["kt"][str(nr)] = W["cantons"][CC["kt"][i]]["ab"]
+    fed = {"ecar": yearly(SR["ecar"], i), "heat": yearly(SR["heat"], i), "pvkw": yearly(SR["pv"], i, 2010)}
+    if SR["heating"]["com"]["n"][i]:
+        fed["fos"] = {fos_year: SR["heating"]["com"]["fos"][i]}
+    ref["fed"][str(nr)] = fed
+with open(os.path.join(OUT, "api", "data", "ref.json"), "w", encoding="utf-8") as f:
+    json.dump(ref, f, separators=(",", ":"))
 with open(os.path.join(OUT, "api", "config.php"), "w", encoding="utf-8") as f:
     f.write(config(mode))
 with open(os.path.join(OUT, ".htaccess"), "w") as f:

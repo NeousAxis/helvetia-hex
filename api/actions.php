@@ -100,14 +100,47 @@ if (strlen($email) > 200 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     fail('Adresse e-mail invalide.');
 }
 
+// Contrôle de vraisemblance d'une donnée chiffrée: écart avec la statistique fédérale de la même année,
+// ou saut par rapport aux valeurs déjà publiées pour la même commune. Un écart envoie la déclaration en validation.
+function plausibility(array $store, int $bfs, array $x): array
+{
+    $why = [];
+    $fed = ref()['fed'][(string) $bfs][$x['ind']] ?? [];
+    $f = $fed[(string) $x['year']] ?? null;
+    if ($f !== null) {
+        if ($x['ind'] === 'pvkw') {
+            if ($f > 50 && ($x['value'] < 0.5 * $f || $x['value'] > 2 * $f)) {
+                $why[] = sprintf('écart avec la statistique fédérale %d : %s kW déclarés, %s kW publiés', $x['year'], number_format($x['value'], 0, ',', "\u{202F}"), number_format((float) $f, 0, ',', "\u{202F}"));
+            }
+        } elseif (abs($x['value'] - (float) $f) > 20) {
+            $why[] = sprintf('écart avec la statistique fédérale %d : %s %% déclarés, %s %% publiés', $x['year'], str_replace('.', ',', (string) $x['value']), str_replace('.', ',', (string) $f));
+        }
+    }
+    foreach ($store['actions'] as $a) {
+        if (($a['kind'] ?? '') !== 'data' || ($a['status'] ?? '') !== 'published' || (int) $a['bfs'] !== $bfs || $a['ind'] !== $x['ind'] || (int) $a['year'] === $x['year']) {
+            continue;
+        }
+        $dy = abs($x['year'] - (int) $a['year']);
+        $jump = $x['ind'] === 'pvkw'
+            ? ((float) $a['value'] > 0 ? abs($x['value'] / (float) $a['value'] - 1) / $dy : 0)
+            : abs($x['value'] - (float) $a['value']) / $dy;
+        if (($x['ind'] === 'pvkw' && $jump > 1) || ($x['ind'] !== 'pvkw' && $jump > 15)) {
+            $why[] = sprintf('saut important par rapport à la valeur publiée pour %d', (int) $a['year']);
+            break;
+        }
+    }
+    return $why;
+}
+
 $now = time();
+$domain = email_domain($email);
 $ipH = hsh('ip:' . ($_SERVER['REMOTE_ADDR'] ?? '0'));
 $emH = hsh('em:' . mb_strtolower($email, 'UTF-8'));
 $id = bin2hex(random_bytes(8));
 $ct = new_token();
 $rt = new_token();
 
-$res = with_store(function (array &$store) use ($now, $ipH, $emH, $id, $ct, $rt, $bfs, $date, $type, $admin, $title, $org, $note, $src, $c, $extra) {
+$res = with_store(function (array &$store) use ($now, $ipH, $emH, $id, $ct, $rt, $bfs, $date, $type, $admin, $title, $org, $note, $src, $c, $extra, $domain) {
     // ménage: limites de débit sur 24 h, déclarations non confirmées après 7 jours
     $store['rate'] = array_values(array_filter($store['rate'], fn($r) => $r['t'] > $now - 86400));
     $store['actions'] = array_values(array_filter($store['actions'], fn($a) => !(($a['status'] ?? '') === 'pending' && $a['created_at'] < $now - 7 * 86400)));
@@ -134,12 +167,19 @@ $res = with_store(function (array &$store) use ($now, $ipH, $emH, $id, $ct, $rt,
     if (($store['mail'][$today] ?? 0) >= (int) $c['daily_mail_cap']) {
         return [503, "Le service d'envoi est saturé pour aujourd'hui. Réessayez demain."];
     }
+    // publication directe seulement pour une adresse d'administration reconnue et une valeur vraisemblable
+    $trust = trusted_as($store, $domain, $bfs);
+    $review = $trust === null ? ['adresse e-mail hors des administrations reconnues pour cette commune (' . $domain . ')'] : [];
+    if ($extra) {
+        $review = array_merge($review, plausibility($store, $bfs, $extra));
+    }
     $store['rate'][] = ['t' => $now, 'ip' => $ipH, 'em' => $emH];
     $store['mail'][$today] = ($store['mail'][$today] ?? 0) + 1;
     $store['actions'][] = [
         'id' => $id, 'status' => 'pending', 'created_at' => $now,
         'bfs' => $bfs, 'date' => $date, 'type' => $type, 'title' => $title, 'admin' => $admin, 'org' => $org, 'src' => $src, 'note' => $note,
         'email_hash' => $emH, 'confirm_hash' => hsh('c:' . $ct), 'remove_hash' => hsh('r:' . $rt),
+        'domain' => $domain, 'trust' => $trust, 'review' => $review,
     ] + $extra;
     return null;
 });

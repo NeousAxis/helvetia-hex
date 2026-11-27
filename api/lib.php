@@ -37,7 +37,63 @@ function fail(string $message, int $code = 400): void
 
 function empty_store(): array
 {
-    return ['actions' => [], 'rate' => [], 'mail' => []];
+    return ['actions' => [], 'rate' => [], 'mail' => [], 'domains' => []];
+}
+
+// Domaines des administrations reconnus d'office: la Confédération pour toutes les communes,
+// chaque canton pour ses communes. Les domaines communaux sont reconnus par la modération (store['domains']).
+const FEDERAL_DOMAINS = ['admin.ch'];
+const CANTON_DOMAINS = [
+    'zh.ch' => 'ZH', 'be.ch' => 'BE', 'lu.ch' => 'LU', 'ur.ch' => 'UR', 'sz.ch' => 'SZ', 'ow.ch' => 'OW', 'nw.ch' => 'NW',
+    'gl.ch' => 'GL', 'zg.ch' => 'ZG', 'fr.ch' => 'FR', 'so.ch' => 'SO', 'bs.ch' => 'BS', 'bl.ch' => 'BL', 'sh.ch' => 'SH',
+    'ar.ch' => 'AR', 'ai.ch' => 'AI', 'sg.ch' => 'SG', 'gr.ch' => 'GR', 'ag.ch' => 'AG', 'tg.ch' => 'TG', 'ti.ch' => 'TI',
+    'vd.ch' => 'VD', 'vs.ch' => 'VS', 'ne.ch' => 'NE', 'ge.ch' => 'GE', 'jura.ch' => 'JU',
+];
+
+function email_domain(string $email): string
+{
+    $at = strrpos($email, '@');
+    return $at === false ? '' : mb_strtolower(substr($email, $at + 1), 'UTF-8');
+}
+
+function domain_matches(string $d, string $base): bool
+{
+    return $d === $base || (strlen($d) > strlen($base) && substr($d, -strlen($base) - 1) === '.' . $base);
+}
+
+// Référence produite au déploiement: canton de chaque commune et valeurs fédérales par année.
+function ref(): array
+{
+    static $r = null;
+    if ($r === null) {
+        $r = json_decode((string) @file_get_contents(data_dir() . '/ref.json'), true) ?: ['kt' => [], 'fed' => []];
+    }
+    return $r;
+}
+
+// À quel titre l'adresse est reconnue pour cette commune, ou null.
+function trusted_as(array $store, string $domain, int $bfs): ?string
+{
+    if ($domain === '') {
+        return null;
+    }
+    foreach (FEDERAL_DOMAINS as $b) {
+        if (domain_matches($domain, $b)) {
+            return 'Confédération';
+        }
+    }
+    $kt = ref()['kt'][(string) $bfs] ?? '';
+    foreach (CANTON_DOMAINS as $b => $k) {
+        if ($k === $kt && domain_matches($domain, $b)) {
+            return 'canton';
+        }
+    }
+    foreach (($store['domains'] ?? []) as $b => $list) {
+        if (is_array($list) && in_array($bfs, $list, true) && domain_matches($domain, (string) $b)) {
+            return 'commune';
+        }
+    }
+    return null;
 }
 
 // Lecture et écriture sous verrou exclusif: lit le fichier, applique $fn, réécrit atomiquement.

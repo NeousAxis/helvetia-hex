@@ -131,10 +131,11 @@ button { font: inherit; color: inherit; }
 .loading strong { display: block; color: var(--paper); font: 800 28px var(--display); font-stretch: 75%; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 6px; }
 .mobile-only { display: none; }
 
-.tctl { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.tctl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.tctl > * { min-width: 0; }
 .tctl .trow { display: flex; align-items: center; gap: 8px; }
 .tctl input[type="range"] { flex: 1 1 auto; min-width: 0; accent-color: var(--brass); }
-.tctl output { font: 800 15px var(--display); font-stretch: 85%; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; }
+.tctl output { font: 800 15px var(--display); font-stretch: 85%; font-variant-numeric: tabular-nums; min-width: 38px; text-align: right; white-space: nowrap; flex: none; }
 .tctl label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); }
 .tctl select { background: var(--slate-2); color: var(--paper); border: 1px solid var(--rule); border-radius: 3px; font: 12px var(--text); padding: 1px 2px; }
 .iconbtn { width: 28px; height: 28px; flex: none; border-radius: 4px; border: 1px solid var(--rule); background: var(--slate-2); cursor: pointer; display: grid; place-items: center; }
@@ -1698,7 +1699,7 @@ function wireV2(p) {
         const r = await fetch(API_BASE + "actions.php", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({ bfs: W.communes.nr[c], date, type, title, admin, org, src, note, email, website: web }) });
         const j = await r.json().catch(() => ({}));
-        if (r.ok && j.ok) { f.reset(); m.textContent = "Merci. Un e-mail de confirmation vient d'être envoyé : l'action sera publiée dès que vous aurez cliqué sur le lien."; }
+        if (r.ok && j.ok) { f.reset(); m.textContent = "Merci. Un e-mail de confirmation vient d'être envoyé. Après votre clic, l'action est publiée si l'adresse est celle d'une administration reconnue, sinon après vérification par Régénère Plus."; }
         else m.textContent = j.error || "L'envoi a échoué. Réessayez dans un instant.";
       } catch (err) { m.textContent = "L'envoi a échoué. Vérifiez votre connexion et réessayez."; }
       return;
@@ -1788,7 +1789,7 @@ function declFormHTML(c) {
       <label>Source publique (lien https)<input id="df-src" type="url" required placeholder="https://"></label>
       <label>Méthode ou remarque<textarea id="df-note" maxlength="600" placeholder="Comment la valeur a été établie"></textarea></label>
       <label>Votre e-mail<input id="df-email" type="email" required maxlength="200" autocomplete="email"></label>
-      <p class="note" style="margin:0">L'adresse sert seulement à confirmer la déclaration et à pouvoir la retirer. Elle n'est ni publiée ni conservée en clair.</p>
+      <p class="note" style="margin:0">Avec l'adresse e-mail professionnelle d'une administration (Confédération, canton, ou commune déjà reconnue), la déclaration est publiée dès que vous la confirmez. Les autres adresses, dont celles des associations, sont vérifiées par Régénère Plus avant publication. L'adresse n'est ni publiée ni conservée en clair.</p>
       <label class="hp" aria-hidden="true">Site web<input id="df-web" tabindex="-1" autocomplete="off"></label>
       <div class="trow"><button class="btn primary" type="submit">Envoyer</button><span class="msg" id="df-msg" aria-live="polite"></span></div>
     </form></details>`;
@@ -1815,7 +1816,7 @@ function wireDecl(p) {
       const r = await fetch(API_BASE + "actions.php", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ kind: "data", bfs: W.communes.nr[c], ind, year, value: +value, admin: q("#df-admin"), org, src, note: q("#df-note"), email, website: f.querySelector("#df-web").value }) });
       const j = await r.json().catch(() => ({}));
-      if (r.ok && j.ok) { f.reset(); m.textContent = "Merci. Un e-mail de confirmation vient d'être envoyé : la donnée sera publiée dès que vous aurez cliqué sur le lien."; }
+      if (r.ok && j.ok) { f.reset(); m.textContent = "Merci. Un e-mail de confirmation vient d'être envoyé. Après votre clic, la donnée est publiée si l'adresse est celle d'une administration reconnue et si la valeur est cohérente avec les statistiques publiques, sinon après vérification par Régénère Plus."; }
       else m.textContent = j.error || "L'envoi a échoué. Réessayez dans un instant.";
     } catch (err) { m.textContent = "L'envoi a échoué. Vérifiez votre connexion et réessayez."; }
   });
@@ -1833,7 +1834,7 @@ function apiFormHTML(c) {
       <label>Source publique (lien https)<input id="af-src" type="url" required placeholder="https://"></label>
       <label>Note<textarea id="af-note" maxlength="600"></textarea></label>
       <label>Votre e-mail<input id="af-email" type="email" required maxlength="200" autocomplete="email"></label>
-      <p class="note" style="margin:0">L'adresse sert seulement à confirmer la déclaration et à pouvoir la retirer. Elle n'est ni publiée ni conservée en clair.</p>
+      <p class="note" style="margin:0">Avec l'adresse e-mail professionnelle d'une administration (Confédération, canton, ou commune déjà reconnue), la déclaration est publiée dès que vous la confirmez. Les autres adresses, dont celles des associations, sont vérifiées par Régénère Plus avant publication. L'adresse n'est ni publiée ni conservée en clair.</p>
       <label class="hp" aria-hidden="true">Site web<input id="af-web" tabindex="-1" autocomplete="off"></label>
       <div class="trow"><button class="btn primary" type="submit">Envoyer</button><span class="msg" id="af-msg" aria-live="polite"></span></div>
     </form></details>`;
@@ -1946,6 +1947,7 @@ function showGuide() {
     <div class="sec"><h3>2. Choisir ce que montre la carte</h3><p>La Suisse est découpée en 7 060 cases de 5,8 km². Chaque <strong>lentille</strong> (dans la liste à gauche, ou en bas sur téléphone) colore les cases selon un thème : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. La légende donne l'échelle. Survolez ou touchez une case pour lire sa valeur.</p></div>
     <div class="sec"><h3>3. Voir l'évolution dans le temps</h3><p>Les lentilles « Transition » ont un <strong>curseur d'années</strong>. Cochez « Variation depuis » pour voir ce qui a changé depuis une année de départ.</p></div>
     <div class="sec"><h3>4. Les actions</h3><p>Les <strong>fanions</strong> marquent les communes qui ont mené une action : les Cités de l'énergie (label officiel) et les actions déclarées par les communes, administrations et associations. Dans la fiche d'une commune, « Rythme avant et après » montre le rythme de l'indicateur pendant les cinq années avant l'action et depuis l'action, rapporté au rythme nécessaire pour atteindre l'engagement.</p></div>
+    <div class="sec"><h3>5. Les données déclarées par les administrations</h3><p>Les communes, cantons et associations peuvent déclarer leurs actions et leurs propres chiffres, avec une source publique. Chaque déclaration est confirmée par e-mail. Elle est publiée directement si elle vient de l'adresse professionnelle d'une administration reconnue pour cette commune et si ses valeurs sont cohérentes avec les statistiques publiques ; sinon, Régénère Plus la vérifie avant publication. Les données déclarées s'affichent à côté des données fédérales et ne modifient ni ces chiffres ni les couleurs de la carte.</p></div>
     <div class="sec"><h3>À garder en tête</h3><p>Les chiffres décrivent une évolution : ils ne disent pas, à eux seuls, quelle part vient d'une action. Le chauffage n'est suivi commune par commune que depuis 2021 : pour une action plus ancienne, il n'existe pas de période « avant » sur cet indicateur, et la carte l'indique.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Rythme face aux engagements</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
