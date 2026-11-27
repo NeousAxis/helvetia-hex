@@ -223,6 +223,17 @@ button { font: inherit; color: inherit; }
 .eng-scale i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
 .eng-dist { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 2px; }
 .eng-dist i { display: block; height: 100%; }
+.eng-dist i[data-bin] { cursor: pointer; }
+.eng-scale button { display: flex; align-items: center; gap: 8px; font: 12px var(--text); color: inherit; background: none; border: 0; padding: 1px 0; text-align: left; cursor: pointer; }
+.eng-scale button > span { display: block; }
+.eng-scale .clk { display: inline; }
+.clk, .lnk { text-decoration: underline dotted; text-underline-offset: 3px; }
+.lnk { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.eng-scale button:hover, .lnk:hover { color: var(--brass); }
+.bigstat[data-ilist] { cursor: pointer; border: 1px solid transparent; }
+.bigstat[data-ilist]:hover { border-color: var(--brass); }
+.rank button[hidden] { display: none; }
+#ls-q { width: 100%; padding: 7px 9px; font-size: 13px; }
 .eng-pb { display: grid; gap: 4px; font-size: 12px; line-height: 1.45; }
 .eng-pb div { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; }
 .bul-head { background: var(--slate-2); border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
@@ -1125,6 +1136,7 @@ function openPanel(html) {
     if (t === "canton") selectCanton(+v, true); else if (t === "commune") selectCommune(+v, true); else if (t === "nation") showNation();
   }));
   p.querySelectorAll("[data-engov]").forEach((b) => b.addEventListener("click", showEngageOverview));
+  p.querySelectorAll("[data-listret]").forEach((b) => b.addEventListener("click", () => { if (listRet) listRet.open(); }));
   wireV2(p);
   const cl = p.querySelector(".close");
   if (cl) cl.addEventListener("click", closePanel);
@@ -1173,6 +1185,7 @@ function selectCommune(c, fly) {
   const tags = [`<span class="tag link" data-go="canton:${k}">${esc(K.ab)} · ${esc(K.n)}</span>`];
   if (isCap) tags.push('<span class="tag">Chef-lieu</span>');
   else if (city) tags.push('<span class="tag">Ville statistique</span>');
+  if (listRet && listRet.c === c) tags.push('<span class="tag link" data-listret>Retour à la liste</span>');
   const res = [];
   for (const r of F.resources) if (cm[r.h] === c) res.push(r);
   const pop = cc.pop[c];
@@ -1722,6 +1735,7 @@ function wireV2(p) {
   wireDecl(p);
   const bt = p.querySelector("#bilan-type");
   if (bt) bt.addEventListener("change", () => { bilanType = bt.value; showNation(); });
+  p.querySelectorAll("[data-bilan]").forEach((b) => b.addEventListener("click", () => showBilanList(b.dataset.bilan, b.dataset.sort === "b")));
 }
 
 /* données chiffrées déclarées par une administration pour sa commune */
@@ -1906,9 +1920,9 @@ function refreshActs() {
 }
 
 /* avant / après une action, pour une commune */
-function openImpact(c, a) {
+function openImpact(c, a, ind) {
   const type = a ? a.type : "autre";
-  impactState = { c, a, type, year: a ? Math.min(a.year, 2026) : 2019, ind: a && AT[type] ? AT[type].ind : "pv", H: 0 };
+  impactState = { c, a, type, year: a ? Math.min(a.year, 2026) : 2019, ind: ind || (a && AT[type] ? AT[type].ind : "pv"), H: 0 };
   renderImpact();
 }
 function impactChart(S, r) {
@@ -1977,6 +1991,7 @@ function renderImpact() {
   }
   const yrs = []; for (let y = 1991; y <= 2026; y++) yrs.push(y);
   const tags = [S.a ? `<span class="tag">${esc(S.a.title)}</span><span class="tag">${fmtDate(S.a.date)}</span>` : '<span class="tag">Année choisie</span>', `<span class="tag link" data-go="commune:${c}">Retour à la commune</span>`];
+  if (listRet && listRet.c === c) tags.push('<span class="tag link" data-listret>Retour à la liste</span>');
   openPanel(head("Rythme avant et après", cc.n[c], tags.join("")) + `<div class="panel-body">
     <div class="seg" role="group" aria-label="Indicateur">${Object.keys(IND).map((k) => `<button data-ind="${k}" aria-pressed="${k === S.ind}">${IND[k].name}</button>`).join("")}</div>
     <label class="note" style="display:flex;gap:6px;align-items:center">Année de l'action <select id="imp-year" class="sel">${yrs.map((y) => `<option${y === S.year ? " selected" : ""}>${y}</option>`).join("")}</select></label>
@@ -2112,9 +2127,9 @@ function showEngageOverview() {
   openPanel(head("Durabilité", "Niveau d'engagements durable", `<span class="tag">Accord de Paris</span><span class="tag">Limites planétaires</span><span class="tag">ODD</span>`) + `<div class="panel-body">
     <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">${esc(E.intro)}</p>
     <div class="sec"><h3>Ce qui est mesuré</h3><p class="note" style="margin:0">Pour chaque critère : la valeur actuelle, le rythme observé ces dernières années, le rythme nécessaire pour atteindre l'objectif à la date fixée, et l'année où l'objectif serait atteint si le rythme observé se maintient. Le pourcentage est le rythme observé divisé par le rythme nécessaire : 100 % signifie que l'objectif est atteint à la date prévue.</p></div>
-    <div class="sec"><h3>Les communes suisses</h3><div class="eng-dist">${PACE_BINS.map((b, i) => `<i style="width:${(100 * cnt[i] / Math.max(1, tot)).toFixed(1)}%;background:${b.col}" title="${b.lab} : ${cnt[i]}"></i>`).join("")}</div>
-      <div class="eng-scale">${PACE_BINS.map((b, i) => `<span><i style="background:${b.col}"></i><span>${b.lab} du rythme nécessaire : ${nf(cnt[i])} communes</span></span>`).join("")}</div>
-      <p class="note" style="margin:0">${nf(tot)} communes avec au moins deux critères mesurables.</p></div>
+    <div class="sec"><h3>Les communes suisses</h3><div class="eng-dist">${PACE_BINS.map((b, i) => `<i data-bin="${i}" style="width:${(100 * cnt[i] / Math.max(1, tot)).toFixed(1)}%;background:${b.col}" title="${b.lab} : ${cnt[i]} communes"></i>`).join("")}</div>
+      <div class="eng-scale">${PACE_BINS.map((b, i) => `<button data-bin="${i}"><i style="background:${b.col}"></i><span>${b.lab} du rythme nécessaire : <span class="clk">${nf(cnt[i])} communes</span></span></button>`).join("")}</div>
+      <p class="note" style="margin:0"><button class="lnk" data-bin="all">${nf(tot)} communes</button> avec au moins deux critères mesurables. Cliquez un chiffre pour voir la liste des communes.</p></div>
     <div class="sec"><h3>Suisse, Europe, monde</h3><p class="note" style="margin:0 0 6px">Mêmes critères que les communes quand les données existent. L'Europe est mesurée face à son propre objectif solaire.</p><div class="eng-lv">${lvRowHTML("Suisse", engageLevel("ch", 0), false, nT)}${lvRowHTML("Europe", engageLevel("eu"), false, nT)}${lvRowHTML("Monde", engageLevel("world"), false, nT)}</div></div>
     ${em.CH || em.EU || em.World ? `<div class="sec"><h3>Émissions totales et Accord de Paris</h3><div class="eng-lv">${emRow("Suisse", em.CH)}${emRow("Union européenne", em.EU)}${emRow("Monde", em.World)}</div><div style="display:grid;gap:4px;margin-top:6px">${emTxt("Suisse", em.CH)}${emTxt("Union européenne", em.EU)}${emTxt("Monde", em.World)}</div></div>` : ""}
     <div class="sec"><h3>Villes de plus de 30 000 habitants</h3><div class="rank">${big.map(([c, g]) => `<button data-go="commune:${c}"><span>${esc(cc.n[c])}</span><span>${pctTxt(g.ratio)}</span></button>`).join("")}</div></div>
@@ -2124,6 +2139,69 @@ function showEngageOverview() {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
   $("#panel").dataset.view = "engage";
+  $("#panel").querySelectorAll("[data-bin]").forEach((b) => b.addEventListener("click", () => showEngageList(b.dataset.bin === "all" ? -1 : +b.dataset.bin)));
+}
+/* liste des communes derrière un chiffre, avec retour au panneau d'origine */
+let listRet = null;
+function showList(o) {
+  const P = $("#panel");
+  if (o.from === undefined) o.from = P.hidden ? 0 : P.scrollTop;
+  selected = null; selPath = null; dirty = true;
+  const cc = W.communes, K = W.cantons, n = o.rows.length;
+  const items = o.rows.map((r, i) => { const k = K[cc.kt[r.c]]; return `<button data-li="${i}" data-q="${esc(norm(cc.n[r.c] + " " + k.ab + " " + k.n))}"><span>${esc(cc.n[r.c])} <small style="color:var(--mute)">${esc(k.ab)}${r.sub ? ", " + esc(r.sub) : ""}</small></span><span>${r.val}</span></button>`; }).join("");
+  openPanel(head(o.eyebrow, o.title, `<span class="tag">${nf(n)} commune${n > 1 ? "s" : ""}</span><span class="tag link" data-lsback>Retour</span>`) + `<div class="panel-body">
+    ${o.note ? `<p class="note" style="margin:0">${o.note}</p>` : ""}
+    ${n > 12 ? '<input id="ls-q" class="sel" type="search" placeholder="Filtrer par commune ou canton" aria-label="Filtrer la liste" autocomplete="off">' : ""}
+    <div class="rank" id="ls-list">${items || '<p class="note">Aucune commune.</p>'}</div>
+  </div>`);
+  P.dataset.view = "list";
+  const q = P.querySelector("#ls-q"), btns = [...P.querySelectorAll("[data-li]")];
+  const filt = () => { const s = norm(q.value.trim()); btns.forEach((b) => { b.hidden = !!s && !b.dataset.q.includes(s); }); };
+  if (q) { q.value = o.q || ""; if (o.q) filt(); q.addEventListener("input", filt); }
+  btns.forEach((b) => b.addEventListener("click", () => {
+    const r = o.rows[+b.dataset.li];
+    o.q = q ? q.value : ""; o.scroll = P.scrollTop;
+    listRet = { c: r.c, open: () => showList(o) };
+    if (r.open) r.open(); else selectCommune(r.c, true);
+  }));
+  P.querySelector("[data-lsback]").addEventListener("click", () => { listRet = null; o.back(); $("#panel").scrollTop = o.from; });
+  P.scrollTop = o.scroll || 0;
+}
+function showEngageList(bin) {
+  const cc = W.communes, rows = [];
+  for (let c = 0; c < cc.n.length; c++) {
+    const g = engageCommune(c);
+    if (!g || g.n < 2 || (bin >= 0 && binOf(g.ratio) !== bin)) continue;
+    rows.push({ c, x: g.ratio, val: pctTxt(g.ratio), sub: `${g.n} critères` });
+  }
+  rows.sort((a, b) => b.x - a.x || cc.n[a.c].localeCompare(cc.n[b.c], "fr"));
+  showList({ eyebrow: "Niveau d'engagements durable", title: bin >= 0 ? `${PACE_BINS[bin].lab} du rythme nécessaire` : "Communes mesurables", rows, back: showEngageOverview,
+    note: "Rythme actuel de chaque commune en pourcentage du rythme nécessaire pour atteindre les objectifs à la date prévue (moyenne de ses critères mesurables). Cliquez une commune pour le détail de chaque critère." });
+}
+/* lignes d'une liste de communes ayant mené une action: rythme avant, puis depuis l'action */
+function actionRows(es, ind, byBefore) {
+  const ok = (e) => e.r.status === "ok" && e.r.ra !== null && e.r.rb !== null;
+  const pS = (x) => (x <= 0 ? "0 %" : nf(Math.round(100 * x)) + " %");
+  const key = (e) => (byBefore ? e.r.rb : e.r.ra), nm = (e) => W.communes.n[e.a.c];
+  es.sort((a, b) => ok(b) - ok(a) || (ok(a) && ok(b) ? key(b) - key(a) : 0) || nm(a).localeCompare(nm(b), "fr"));
+  return es.map((e) => ({ c: e.a.c, sub: `${e.a.title}, ${e.a.year}`, val: ok(e) ? `${pS(e.r.rb)} → ${pS(e.r.ra)}` : "non mesurable", open: () => openImpact(e.a.c, e.a, ind) }));
+}
+const ACT_NOTE = (I) => `Pour chaque commune : rythme de l'indicateur (${I.name.toLowerCase()}) pendant les cinq années avant l'action, puis depuis l'action (affiché « avant → depuis »), en pourcentage du rythme nécessaire. « Non mesurable » : l'action est trop ancienne ou trop récente pour les données de cet indicateur. Cliquez une commune pour le détail.`;
+function showImpactList(kind) {
+  const M = impactMap(impactInd), I = IND[impactInd];
+  const ok = (e) => e.r.status === "ok" && e.r.ra !== null && e.r.rb !== null;
+  let es = [...M.res.values()];
+  if (kind !== "all") es = es.filter(ok);
+  if (kind === "up") es = es.filter((e) => e.r.after > e.r.before);
+  if (kind === "down") es = es.filter((e) => e.r.after < e.r.before);
+  const T = { all: "Communes avec une action", ok: "Communes mesurables", before: "Communes mesurables", up: "Rythme en hausse après l'action", down: "Rythme en baisse après l'action" }[kind];
+  showList({ eyebrow: `Actions et progression · ${I.name}`, title: T, rows: actionRows(es, impactInd, kind === "before"), back: showImpactOverview, note: ACT_NOTE(I) });
+}
+function showBilanList(ind, byBefore) {
+  const first = new Map();
+  for (const a of allActions()) if (a.type === bilanType) { const p = first.get(a.c); if (!p || a.year < p.year) first.set(a.c, a); }
+  const es = [...first.values()].map((a) => ({ a, r: actionPace(a.c, a.year, ind) }));
+  showList({ eyebrow: `Actions et progression · ${AT[bilanType] ? AT[bilanType].n : bilanType}`, title: IND[ind].name, rows: actionRows(es, ind, byBefore), back: showNation, note: ACT_NOTE(IND[ind]) });
 }
 
 /* bilan de transition d'une commune */
@@ -2396,19 +2474,24 @@ function impactTip(c) {
 function showImpactOverview() {
   selected = null; selPath = null; dirty = true;
   const M = impactMap(impactInd), I = IND[impactInd], cr = critFor(impactInd), ch = cr ? engageCrit(cr, "ch", 0) : null;
-  openPanel(head("Actions et progression", "Progrès avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
+  openPanel(head("Actions et progression", "Progrès avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag link" data-ilist="all">${M.total} communes avec une action</span>`) + `<div class="panel-body">
     ${simpleHowHTML()}
     ${M.n ? `<div class="bigstats">
-      <div class="bigstat"><b>${pctTxt(M.medB)}</b><span>rythme médian avant l'action, en % du rythme nécessaire</span></div>
-      <div class="bigstat"><b>${pctTxt(M.medA)}</b><span>rythme médian depuis l'action</span></div>
+      <div class="bigstat" data-ilist="before" role="button" tabindex="0"><b>${pctTxt(M.medB)}</b><span>rythme médian avant l'action, en % du rythme nécessaire</span></div>
+      <div class="bigstat" data-ilist="ok" role="button" tabindex="0"><b>${pctTxt(M.medA)}</b><span>rythme médian depuis l'action</span></div>
     </div>
     ${M.natB !== null ? `<p class="note" style="margin:0">Suisse entière sur les mêmes périodes : <b>${pctTxt(M.natB)}</b> avant, <b>${pctTxt(M.natA)}</b> depuis (médianes, en % du rythme nécessaire à l'échelle suisse).</p>` : ""}
-    <p class="note" style="margin:0">${nf(M.n)} communes mesurables sur cet indicateur. Le rythme a augmenté après l'action dans ${nf(M.up)} communes et diminué dans ${nf(M.down)}.</p>` : `<p class="note">Aucune action mesurable sur cet indicateur : ses données ne couvrent pas d'années avant et après les actions enregistrées.</p>`}
+    <p class="note" style="margin:0"><button class="lnk" data-ilist="ok">${nf(M.n)} communes mesurables</button> sur cet indicateur. Le rythme a augmenté après l'action dans <button class="lnk" data-ilist="up">${nf(M.up)} communes</button> et diminué dans <button class="lnk" data-ilist="down">${nf(M.down)}</button>. Cliquez un chiffre pour voir les communes.</p>` : `<p class="note">Aucune action mesurable sur cet indicateur : ses données ne couvrent pas d'années avant et après les actions enregistrées.</p>`}
     ${cr ? `<p class="note" style="margin:0">Engagement de référence : ${esc(cr.engagement)}${srcLink(cr.src)}</p>` : ""}
     <p class="note" style="margin:0">Ces chiffres décrivent l'évolution avant et après chaque action. Ils ne disent pas, à eux seuls, quelle part de cette évolution vient de l'action.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Niveau d'engagements durable</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
   $("#panel").dataset.view = "impact";
+  $("#panel").querySelectorAll("[data-ilist]").forEach((b) => {
+    const go = () => showImpactList(b.dataset.ilist);
+    b.addEventListener("click", go);
+    b.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+  });
 }
 
 /* bilan national d'un type d'action */
@@ -2432,7 +2515,7 @@ function bilanHTML() {
   if (!types.includes(bilanType)) bilanType = "label";
   const B = computeBilan(bilanType);
   const pc = (x) => (x === null ? "n. d." : pctTxt(x));
-  const trs = Object.keys(IND).map((ind) => { const r = B.rows[ind]; return `<div class="tr"><span>${IND[ind].name}</span><span>${r.n} / ${r.total}</span><span>${pc(r.b)}</span><span>${pc(r.a)}</span></div>`; }).join("");
+  const trs = Object.keys(IND).map((ind) => { const r = B.rows[ind]; return `<div class="tr"><span>${IND[ind].name}</span><span><button class="lnk" data-bilan="${ind}">${r.n} / ${r.total}</button></span><span><button class="lnk" data-bilan="${ind}" data-sort="b">${pc(r.b)}</button></span><span><button class="lnk" data-bilan="${ind}">${pc(r.a)}</button></span></div>`; }).join("");
   return `<div class="sec"><h3>Actions et progression</h3>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">Type d'action <select id="bilan-type" class="sel">${types.map((t) => `<option value="${t}"${t === bilanType ? " selected" : ""}>${esc(AT[t] ? AT[t].n : t)}</option>`).join("")}</select></label>
     <div class="table"><div class="tr th"><span>Indicateur</span><span>Mesurables</span><span>Avant</span><span>Depuis</span></div>${trs}</div>
