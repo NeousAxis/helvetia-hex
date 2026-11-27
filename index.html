@@ -478,9 +478,9 @@ const commVal = (fn) => (i) => { const c = cm[i]; return c < 0 ? null : fn(c); }
 const C = () => W.communes;
 
 const LENSES = [
-  { group: "Engagements", items: [
-    { id: "engage", name: "Rythme face aux engagements", sw: "#7fb2c6", kind: "engage", title: "Rythme face aux engagements", desc: "" },
-    { id: "impact", name: "Actions et rythme", sw: "#9fb0b0", kind: "impact", title: "Actions et rythme", desc: "" },
+  { group: "Durabilité", items: [
+    { id: "engage", name: "Niveau d'engagements durable", sw: "#7fb2c6", kind: "engage", title: "Niveau d'engagements durable", desc: "" },
+    { id: "impact", name: "Actions et progression", sw: "#9fb0b0", kind: "impact", title: "Actions et progression", desc: "" },
   ]},
   { group: "Carte", items: [
     { id: "terrain", name: "Terrain", sw: "#7ea653", title: "Terrain", desc: "Couverture du sol dominante par case (statistique de la superficie, relevés 2013 à 2024).", kind: "terrain" },
@@ -1945,13 +1945,13 @@ function showGuide() {
   try { localStorage.setItem("hh-guide", "1"); } catch (e) {}
   openPanel(head("Mode d'emploi", "Comment lire la carte", "") + `<div class="panel-body guide">
     <p>Cette carte montre où en est la transition écologique sur l'ensemble du territoire suisse, à partir des données ouvertes fédérales. Voici comment la lire.</p>
-    <div class="sec"><h3>1. Rythme face aux engagements</h3><p>À l'ouverture, chaque commune est colorée selon le <strong>rythme</strong> auquel elle avance vers les objectifs climatiques fixés par la loi suisse (Accord de Paris, loi sur le climat, loi sur l'énergie), en pourcentage du rythme nécessaire pour les atteindre à la date prévue. Cliquez une commune pour voir chaque critère : valeur actuelle, rythme actuel, rythme nécessaire et année d'atteinte si le rythme se maintient.</p></div>
+    <div class="sec"><h3>1. Niveau d'engagements durable</h3><p>À l'ouverture, chaque commune est colorée selon le <strong>rythme</strong> auquel elle avance vers les objectifs climatiques fixés par la loi suisse (Accord de Paris, loi sur le climat, loi sur l'énergie), en pourcentage du rythme nécessaire pour les atteindre à la date prévue. Cliquez une commune pour voir chaque critère : valeur actuelle, rythme actuel, rythme nécessaire et année d'atteinte si le rythme se maintient.</p></div>
     <div class="sec"><h3>2. Choisir ce que montre la carte</h3><p>La Suisse est découpée en 7 060 cases de 5,8 km². Chaque <strong>lentille</strong> (dans la liste à gauche, ou en bas sur téléphone) colore les cases selon un thème : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. La légende donne l'échelle. Survolez ou touchez une case pour lire sa valeur.</p></div>
     <div class="sec"><h3>3. Voir l'évolution dans le temps</h3><p>Les lentilles « Transition » ont un <strong>curseur d'années</strong>. Cochez « Variation depuis » pour voir ce qui a changé depuis une année de départ.</p></div>
     <div class="sec"><h3>4. Les actions</h3><p>Les <strong>fanions</strong> marquent les communes qui ont mené une action : les Cités de l'énergie (label officiel) et les actions déclarées par les communes, administrations et associations. Dans la fiche d'une commune, « Rythme avant et après » montre le rythme de l'indicateur pendant les cinq années avant l'action et depuis l'action, rapporté au rythme nécessaire pour atteindre l'engagement.</p></div>
     <div class="sec"><h3>5. Les données déclarées par les administrations</h3><p>Les communes, cantons et associations peuvent déclarer leurs actions et leurs propres chiffres, avec une source publique. Chaque déclaration est confirmée par e-mail. Elle est publiée directement si elle vient de l'adresse professionnelle d'une administration reconnue pour cette commune et si ses valeurs sont cohérentes avec les statistiques publiques ; sinon, Régénère Plus la vérifie avant publication. Les données déclarées s'affichent à côté des données fédérales et ne modifient ni ces chiffres ni les couleurs de la carte.</p></div>
     <div class="sec"><h3>À garder en tête</h3><p>Les chiffres décrivent une évolution : ils ne disent pas, à eux seuls, quelle part vient d'une action. Le chauffage n'est suivi commune par commune que depuis 2021 : pour une action plus ancienne, il n'existe pas de période « avant » sur cet indicateur, et la carte l'indique.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Rythme face aux engagements</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Niveau d'engagements durable</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
 }
 function renderImpact() {
@@ -2061,7 +2061,7 @@ function srcLink(u) { return /^https:\/\//.test(u || "") ? ` <a href="${esc(u)}"
 const ENG_LEAD = "Pour chaque commune : la vitesse à laquelle elle avance vers les objectifs climatiques fixés par la loi suisse, en pourcentage de la vitesse nécessaire pour les atteindre à la date prévue.";
 function renderEngageLegend(el) {
   el.classList.add("explain");
-  el.innerHTML = `<h3>Rythme face aux engagements</h3>
+  el.innerHTML = `<h3>Niveau d'engagements durable</h3>
     <p class="lead">${ENG_LEAD}</p>
     <div class="keys">${PACE_BINS.map((b) => `<span><i style="background:${b.col}"></i>${b.lab}</span>`).join("")}<span><i style="background:#2b343a;border:1px solid var(--rule)"></i>Données insuffisantes</span></div>
     <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-eng">Suisse, Europe et monde</button></div>`;
@@ -2090,7 +2090,7 @@ function engageBlockHTML(c) {
   }).join("");
   const head = g ? `<div class="eng-big"><span class="nt">${g.ratio >= 1 ? "100 %" : pctTxt(g.ratio)}</span><p>${esc(cc.n[c])} avance à ${g.ratio >= 1 ? "100 % ou plus" : pctTxt(g.ratio)} du rythme nécessaire pour atteindre, aux dates fixées par la loi, les objectifs climatiques de la Suisse (moyenne de ${g.n} critères).</p></div>` : `<p class="note">Données insuffisantes pour cette commune.</p>`;
   const cmp = `<div class="eng-lv">${lvRowHTML(cc.n[c], g, true, nT)}${lvRowHTML(K.n, engageLevel("k", c), false, nT)}${lvRowHTML("Suisse", engageLevel("ch", c), false, nT)}${lvRowHTML("Europe", engageLevel("eu"), false, nT)}${lvRowHTML("Monde", engageLevel("world"), false, nT)}</div>`;
-  return `<div class="sec" id="eng-sec"><h3>Rythme face aux engagements</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Rythme actuel divisé par le rythme nécessaire. 100 % : au rythme actuel, l'objectif est atteint à la date prévue. <button class="btn small" data-engov style="margin-top:6px">Méthode et sources</button></p>${crits}</div></div>`;
+  return `<div class="sec" id="eng-sec"><h3>Niveau d'engagements durable</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Rythme actuel divisé par le rythme nécessaire. 100 % : au rythme actuel, l'objectif est atteint à la date prévue. <button class="btn small" data-engov style="margin-top:6px">Méthode et sources</button></p>${crits}</div></div>`;
 }
 function showEngageOverview() {
   selected = null; selPath = null; dirty = true;
@@ -2109,7 +2109,7 @@ function showEngageOverview() {
   };
   const emTxt = (lab, d) => (d ? `<p class="note" style="margin:0"><b>${esc(lab)}</b> : ${esc(d.text)}${srcLink(d.src)}</p>` : "");
   const pb = (E.boundaries || []).map((b) => `<div><span>${b.local ? "●" : "○"}</span><span><b>${esc(b.name)}</b> : ${esc(b.status)}${srcLink(b.src)}</span></div>`).join("");
-  openPanel(head("Engagements", "Rythme face aux engagements", `<span class="tag">Accord de Paris</span><span class="tag">Limites planétaires</span><span class="tag">ODD</span>`) + `<div class="panel-body">
+  openPanel(head("Durabilité", "Niveau d'engagements durable", `<span class="tag">Accord de Paris</span><span class="tag">Limites planétaires</span><span class="tag">ODD</span>`) + `<div class="panel-body">
     <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">${esc(E.intro)}</p>
     <div class="sec"><h3>Ce qui est mesuré</h3><p class="note" style="margin:0">Pour chaque critère : la valeur actuelle, le rythme observé ces dernières années, le rythme nécessaire pour atteindre l'objectif à la date fixée, et l'année où l'objectif serait atteint si le rythme observé se maintient. Le pourcentage est le rythme observé divisé par le rythme nécessaire : 100 % signifie que l'objectif est atteint à la date prévue.</p></div>
     <div class="sec"><h3>Les communes suisses</h3><div class="eng-dist">${PACE_BINS.map((b, i) => `<i style="width:${(100 * cnt[i] / Math.max(1, tot)).toFixed(1)}%;background:${b.col}" title="${b.lab} : ${cnt[i]}"></i>`).join("")}</div>
@@ -2128,7 +2128,7 @@ function showEngageOverview() {
 
 /* bilan de transition d'une commune */
 let REFS = null, LAND = null;
-/* usage du sol: constat séparé, hors du rythme face aux engagements */
+/* usage du sol: constat séparé, hors du niveau d'engagements durable */
 function landAgg(list) {
   let b0 = 0, p0 = 0, b1 = 0, p1 = 0;
   for (const c of list) { const r = LAND.com[c]; if (!r || !r[2] || !r[5]) continue; b0 += r[1]; p0 += r[2]; b1 += r[4]; p1 += r[5]; }
@@ -2142,7 +2142,7 @@ function landHTML(c) {
   const kt = landAgg(cc.n.map((_, j) => j).filter((j) => cc.kt[j] === cc.kt[c]));
   const N = LAND.nat;
   return `<div class="sec" id="land-sec"><h3>Usage du sol</h3>
-    <p class="note" style="margin:0 0 6px">Constat séparé, en dehors du rythme face aux engagements. Il suit la limite planétaire « changement d'usage des sols » à travers les surfaces d'habitat et d'infrastructure (bâtiments, routes, parcs, installations).</p>
+    <p class="note" style="margin:0 0 6px">Constat séparé, en dehors du niveau d'engagements durable. Il suit la limite planétaire « changement d'usage des sols » à travers les surfaces d'habitat et d'infrastructure (bâtiments, routes, parcs, installations).</p>
     <div class="rows">
       ${row(`Surfaces bâties, relevé ${y1}`, nf(h1) + " ha")}
       ${m1 ? row("Par habitant", nf(m1) + " m²") : ""}
@@ -2374,7 +2374,7 @@ function actionCol(e) {
 function renderImpactLegend(el) {
   const M = impactMap(impactInd), I = IND[impactInd];
   el.classList.add("explain");
-  el.innerHTML = `<h3>Actions et rythme</h3>
+  el.innerHTML = `<h3>Actions et progression</h3>
     <div class="seg" role="group" aria-label="Indicateur mesuré">${Object.keys(IND).map((k) => `<button data-iind="${k}" aria-pressed="${k === impactInd}">${IND[k].name}</button>`).join("")}</div>
     <p class="lead">Communes ayant mené une action. La couleur indique à quelle vitesse elles avancent depuis l'action (${I.name.toLowerCase()}) : 100 % = assez vite pour atteindre l'objectif à temps, 25 % = quatre fois moins vite que nécessaire.</p>
     <div class="keys">${PACE_BINS.map((b) => `<span><i style="background:${b.col}"></i>${b.lab}</span>`).join("")}
@@ -2396,7 +2396,7 @@ function impactTip(c) {
 function showImpactOverview() {
   selected = null; selPath = null; dirty = true;
   const M = impactMap(impactInd), I = IND[impactInd], cr = critFor(impactInd), ch = cr ? engageCrit(cr, "ch", 0) : null;
-  openPanel(head("Actions et rythme", "Rythme avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
+  openPanel(head("Actions et progression", "Rythme avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
     ${simpleHowHTML()}
     ${M.n ? `<div class="bigstats">
       <div class="bigstat"><b>${pctTxt(M.medB)}</b><span>rythme médian avant l'action, en % du rythme nécessaire</span></div>
@@ -2406,7 +2406,7 @@ function showImpactOverview() {
     <p class="note" style="margin:0">${nf(M.n)} communes mesurables sur cet indicateur. Le rythme a augmenté après l'action dans ${nf(M.up)} communes et diminué dans ${nf(M.down)}.</p>` : `<p class="note">Aucune action mesurable sur cet indicateur : ses données ne couvrent pas d'années avant et après les actions enregistrées.</p>`}
     ${cr ? `<p class="note" style="margin:0">Engagement de référence : ${esc(cr.engagement)}${srcLink(cr.src)}</p>` : ""}
     <p class="note" style="margin:0">Ces chiffres décrivent l'évolution avant et après chaque action. Ils ne disent pas, à eux seuls, quelle part de cette évolution vient de l'action.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Rythme face aux engagements</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Niveau d'engagements durable</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
   $("#panel").dataset.view = "impact";
 }
@@ -2433,7 +2433,7 @@ function bilanHTML() {
   const B = computeBilan(bilanType);
   const pc = (x) => (x === null ? "n. d." : pctTxt(x));
   const trs = Object.keys(IND).map((ind) => { const r = B.rows[ind]; return `<div class="tr"><span>${IND[ind].name}</span><span>${r.n} / ${r.total}</span><span>${pc(r.b)}</span><span>${pc(r.a)}</span></div>`; }).join("");
-  return `<div class="sec"><h3>Actions et rythme</h3>
+  return `<div class="sec"><h3>Actions et progression</h3>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">Type d'action <select id="bilan-type" class="sel">${types.map((t) => `<option value="${t}"${t === bilanType ? " selected" : ""}>${esc(AT[t] ? AT[t].n : t)}</option>`).join("")}</select></label>
     <div class="table"><div class="tr th"><span>Indicateur</span><span>Mesurables</span><span>Avant</span><span>Depuis</span></div>${trs}</div>
     <p class="note" style="margin-top:8px">Rythme médian de l'indicateur pendant les cinq années avant l'action, puis depuis l'action, en pourcentage du rythme nécessaire pour atteindre l'engagement. « Mesurables » : communes dont les données couvrent une période avant et après l'action. Le chauffage n'est suivi commune par commune que depuis 2021 ; les voitures électriques depuis 2010.</p></div>`;
