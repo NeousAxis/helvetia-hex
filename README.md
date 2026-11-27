@@ -1,10 +1,10 @@
 # Helvetia Hex
 
-L'objectif de cette carte de la Suisse réelle en 7 060 cases hexagonales, construite à partir des données ouvertes fédérales, est de montrer l'impact des actions durables sur l'ensemble du territoire. Vous y trouverez : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air, usage du sol. Chaque commune, chaque canton et la Suisse y sont mesurés face aux engagements climatiques inscrits dans la loi (Accord de Paris, loi sur le climat, loi sur l'énergie) : rythme actuel comparé au rythme nécessaire. Communes, administrations et associations y déclarent leurs actions et leurs données, et la carte montre le progrès de chaque commune avant et depuis ses actions.
+L'objectif de cette carte de la Suisse réelle en 7 060 cases hexagonales, construite à partir des données ouvertes fédérales, est de montrer l'impact des actions durables sur l'ensemble du territoire. Vous y trouverez : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air, usage du sol. Chaque commune, chaque canton et la Suisse y sont mesurés face aux engagements climatiques inscrits dans la loi (Accord de Paris, loi sur le climat, loi sur l'énergie) : engagement actuel comparé aux engagements nécessaires. Communes, administrations et associations y déclarent leurs actions et leurs données, et la carte montre le progrès de chaque commune avant et depuis ses actions.
 
 Carte en ligne : https://regenereplus.ch/carte/ (un outil de [Régénère Plus](https://regenereplus.ch)).
 
-*English: every Swiss municipality, every canton and Switzerland measured against the climate commitments written into law (current pace compared with the pace required), with the actions and data declared by public administrations, from federal open data. Licence AGPL-3.0.*
+*English: every Swiss municipality, every canton and Switzerland measured against the climate commitments written into law (current commitment compared with the commitments required), with the actions and data declared by public administrations, from federal open data. Licence AGPL-3.0.*
 
 ## Ce que fait la carte
 
