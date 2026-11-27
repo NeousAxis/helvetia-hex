@@ -170,6 +170,31 @@ def r1(a): return [[None if np.isnan(v) else round(float(v), 1) for v in r] for 
 out["heat"] = {"years": ERY, "dates": [str(pd.Timestamp(d).date()) for d in last.values], "com": r1(heat), "nat": [round(x, 1) for x in nat_heat]}
 out["ecar"] = {"years": ERY, "dates": [str(pd.Timestamp(d).date()) for d in last.values], "com": r1(ecar), "nat": [round(x, 2) for x in nat_ecar]}
 
+# 2b. Voitures électriques: parc des véhicules routiers par commune de l'OFS (état au 30 septembre), depuis 2010.
+# Remplace la série du Reporter Énergie (depuis 2021 seulement) quand le fichier est présent: une seule source officielle.
+# Extraction: disseminate.stats.swiss, CH1.MFZ_IVS / DF_MFZ_0_COMMUNE, clé ._T.100.EL+_T.A (voitures de tourisme, électriques et total)
+mfz_path = os.path.join(DL2, "mfz_ev.csv")
+if os.path.exists(mfz_path):
+    m = pd.read_csv(mfz_path, dtype=str)
+    m = m[(m.UV_RV_OWNER_TYPE == "_T") & (m.UV_RV_VEHICLE_GROUP_AND_TYPE == "100") & m.UV_RV_FUEL.isin(["EL", "_T"]) & m.UV_KT_BEZ_GDE.str.fullmatch(r"\d+")]
+    m = m.assign(y=m.TIME_PERIOD.astype(int), v=pd.to_numeric(m.OBS_VALUE, errors="coerce"))
+    mnat = m[m.UV_KT_BEZ_GDE == "8100"].pivot_table(index="y", columns="UV_RV_FUEL", values="v", aggfunc="sum")
+    m = m[m.UV_KT_BEZ_GDE != "8100"]
+    m = m.assign(c=m.UV_KT_BEZ_GDE.astype(int).map(lambda n: old2c.get(n, -1)))
+    miss = m[m.c < 0]
+    print("OFS voitures: numéros non rattachés", sorted(miss.UV_KT_BEZ_GDE.unique().tolist())[:12], "voitures concernées:", int(miss[miss.UV_RV_FUEL == "_T"].v.sum()))
+    MY = sorted(m.y.unique().tolist())
+    pt = m[m.c >= 0].pivot_table(index=["c", "y"], columns="UV_RV_FUEL", values="v", aggfunc="sum")
+    ecar2 = np.full((NC, len(MY)), np.nan)
+    for (cc_, yy), row in pt.iterrows():
+        if row.get("_T", 0) and row["_T"] > 0 and not np.isnan(row.get("EL", np.nan)):
+            ecar2[int(cc_), MY.index(int(yy))] = 100 * row["EL"] / row["_T"]
+        elif row.get("_T", 0) and row["_T"] > 0:
+            ecar2[int(cc_), MY.index(int(yy))] = 0.0          # aucune voiture électrique enregistrée cette année-là
+    natm = [round(float(100 * mnat.loc[y, "EL"] / mnat.loc[y, "_T"]), 2) for y in MY]
+    print("OFS voitures: années", MY[0], "à", MY[-1], "national", natm[-3:], "communes sans valeur 2025:", int(np.isnan(ecar2[:, -1]).sum()))
+    out["ecar"] = {"years": MY, "dates": [f"{y}-09-30" for y in MY], "com": r1(ecar2), "nat": natm, "src": "OFS"}
+
 # 3. NO2: moyenne annuelle modélisée par l'OFEV, 1990 à 2025
 NOY = list(range(1990, 2026))
 no2_hex = np.full((NHX, len(NOY)), np.nan)

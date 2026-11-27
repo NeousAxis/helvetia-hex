@@ -279,7 +279,7 @@
     "target": 57,
     "year": 2040,
     "odd": "13.2",
-    "method": "Part des voitures de tourisme électriques immatriculées (Reporter Énergie), rythme depuis 2021. Traduction approximative : on suppose que les émissions des voitures baissent comme la part des voitures thermiques."
+    "method": "Part des voitures de tourisme électriques dans le parc de la commune (Office fédéral de la statistique, état au 30 septembre, série depuis 2010), rythme sur 5 ans. Traduction approximative : on suppose que les émissions des voitures baissent comme la part des voitures thermiques."
    },
    {
     "k": "no2",
