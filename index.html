@@ -175,6 +175,33 @@ button { font: inherit; color: inherit; }
 .table .th { color: var(--mute); font-size: 11px; }
 .table .tr span { font-variant-numeric: tabular-nums; min-width: 0; }
 .helpbtn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 6px; border: 1px solid color-mix(in oklab, var(--brass) 60%, var(--rule)); background: color-mix(in oklab, var(--slate) 92%, transparent); color: var(--paper); font: 600 13px var(--text); cursor: pointer; backdrop-filter: blur(6px); flex: none; }
+.legend.explain { border-color: color-mix(in oklab, var(--brass) 55%, var(--rule)); }
+.legend.explain h3 { font-size: 15px; text-transform: none; letter-spacing: 0; line-height: 1.25; margin-bottom: 6px; }
+.legend.explain .lead { margin: 0 0 8px; color: var(--paper); font-size: 12.5px; line-height: 1.45; }
+.legend.explain .keys { display: grid; gap: 5px; margin: 8px 0; font-size: 12.5px; }
+.legend.explain .keys span { display: flex; align-items: center; gap: 8px; }
+.legend.explain .keys i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.legend.explain .seg { margin-bottom: 8px; }
+.legend.explain #lg-over { display: none; }
+.legend.explain .seg button { height: 26px; padding: 0 8px; font-size: 11.5px; }
+.bigstats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bigstat { background: var(--slate-2); border-radius: 4px; padding: 10px; display: grid; gap: 2px; }
+.bigstat b { font: 800 30px/1 var(--display); font-stretch: 80%; font-variant-numeric: tabular-nums; }
+.bigstat span { font-size: 11.5px; color: var(--mute); line-height: 1.35; }
+.bigstat.act b { color: #8fd19e; }
+.compare { display: grid; gap: 6px; }
+.compare .cbar { display: grid; grid-template-columns: 96px 1fr 44px; gap: 8px; align-items: center; font-size: 12px; }
+.compare .cbar .tr2 { height: 12px; background: var(--ink); border-radius: 2px; position: relative; overflow: hidden; }
+.compare .cbar .tr2 i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; }
+.compare .cbar .tr2 .half { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--paper); opacity: .6; }
+.compare .cbar b { font-variant-numeric: tabular-nums; text-align: right; }
+.pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.pill.ok { background: color-mix(in oklab, var(--yes) 30%, transparent); color: #bfe8c9; border: 1px solid var(--yes); }
+.pill.no { background: var(--slate-2); color: var(--paper); border: 1px solid var(--rule); }
+.rank { display: grid; gap: 4px; }
+.rank button { display: grid; grid-template-columns: 1fr auto; gap: 8px; text-align: left; background: var(--slate-2); border: 1px solid transparent; border-radius: 4px; padding: 6px 8px; cursor: pointer; font-size: 12.5px; color: var(--paper); }
+.rank button:hover { border-color: var(--brass); }
+.rank button span:last-child { font-variant-numeric: tabular-nums; color: var(--mute); }
 .helpbtn:hover { border-color: var(--brass); }
 .helpbtn svg { width: 18px; height: 18px; stroke: var(--brass); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .guide p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--paper); }
@@ -216,6 +243,11 @@ button { font: inherit; color: inherit; }
   .mobile-only { display: block; }
   .tip { display: none; }
   .helpbtn { width: 40px; padding: 0; justify-content: center; }
+  .legend.explain .lead, .legend.explain .seg, .legend.explain #lg-guide { display: none; }
+  .legend.explain h3 { font-size: 13px; }
+  .legend.explain .keys { gap: 3px; margin: 4px 0 6px; font-size: 11.5px; }
+  .legend.explain .keys i { width: 11px; height: 11px; }
+  .legend.explain #lg-over { display: inline-flex; }
   .helpbtn span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
@@ -393,6 +425,9 @@ const commVal = (fn) => (i) => { const c = cm[i]; return c < 0 ? null : fn(c); }
 const C = () => W.communes;
 
 const LENSES = [
+  { group: "Impact", items: [
+    { id: "impact", name: "Impact des actions", sw: "#5a9e78", kind: "impact", title: "Les actions écologiques ont-elles un effet ?", desc: "" },
+  ]},
   { group: "Carte", items: [
     { id: "terrain", name: "Terrain", sw: "#7ea653", title: "Terrain", desc: "Couverture du sol dominante par case (statistique de la superficie, relevés 2013 à 2024).", kind: "terrain" },
     { id: "cantons", name: "Cantons", sw: "#a26aa8", title: "Cantons", desc: "Les 26 cantons. Les couleurs n'ont pas d'autre sens que de les distinguer.", kind: "cantons" },
@@ -445,6 +480,13 @@ function voteLens(l) {
 function lensColor(l, i) {
   const h = W.hexes;
   if (terr[i] === 0 && l.id !== "relief") return shadeHex(TCOL[0], 0);
+  if (l.kind === "impact") {
+    const c = cm[i];
+    const e = c >= 0 ? impactMap(impactInd).res.get(c) : null;
+    if (!e) return shadeHex("#232d32", shade[i] * 0.05);
+    if (e.score === null) return shadeHex("#56616a", shade[i] * 0.05);
+    return shadeHex(ramp(DIV, Math.round(e.score * 10) / 10), shade[i] * 0.04);
+  }
   if (l.kind === "series" || l.kind === "snap") {
     const v = seriesVal(l, i);
     if (v === null) return shadeHex("#263238", shade[i] * 0.05);
@@ -770,7 +812,7 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (lens === "rendements" && hp > 13) drawYields(hp);
   if (layers.res || layers.wonders) drawResources(hp);
-  if (layers.actions && SR) drawActions(hp);
+  if (layers.actions && SR && lens !== "impact") drawActions(hp);
   if (layers.cities) drawCities(hp);
 }
 
@@ -1015,6 +1057,7 @@ function sumYields(list) { const h = W.hexes; let f = 0, p = 0, g = 0; for (cons
 function openPanel(html) {
   const p = $("#panel");
   p.innerHTML = html;
+  delete p.dataset.view;
   p.hidden = false;
   p.scrollTop = 0;
   paintResCanvases();
@@ -1175,6 +1218,8 @@ const SOURCES = `<ul>
 function renderLegend() {
   const l = LENS[lens], el = $("#legend");
   let body = "";
+  if (l.kind === "impact") { renderImpactLegend(el); return; }
+  el.classList.remove("explain");
   if (l.kind === "series" || l.kind === "snap") { renderSeriesLegend(l, el); return; }
   if (l.kind === "terrain") body = `<div class="cats">${TERR_NAMES.map((n, k) => `<span class="cat"><i style="background:${TCOL[k]}"></i>${n}</span>`).join("")}</div>`;
   else if (l.kind === "cantons") body = `<p style="margin:0">Cliquez une case pour ouvrir la fiche de son canton.</p>`;
@@ -1317,6 +1362,7 @@ function zoomTarget(f) { const s = clamp(view.s * f, minScale(), 120 / R), k = s
 function click(x, y) {
   const i = hexAt(x, y);
   if (i < 0) { showNation(); return; }
+  if (lens === "impact" && SR) { const e = impactMap(impactInd).res.get(cm[i]); if (e) { impactState = null; openImpact(cm[i], e.a); impactState.ind = impactInd; impactState.H = IND[impactInd].H; renderImpact(); return; } }
   // une ville proche du clic a priorité, si sa bannière est visible
   selectHex(i);
 }
@@ -1328,7 +1374,8 @@ function hover(x, y) {
   if (i < 0) { hideTip(); return; }
   const l = LENS[lens], h = W.hexes, c = cm[i];
   let val = "";
-  if (l.kind === "series" || l.kind === "snap") { const v = seriesVal(l, i); val = v === null ? "pas de données" : seriesFmt(l, v); }
+  if (l.kind === "impact") val = impactTip(cm[i]);
+  else if (l.kind === "series" || l.kind === "snap") { const v = seriesVal(l, i); val = v === null ? "pas de données" : seriesFmt(l, v); }
   else if (l.kind === "ramp") { const v = l.val(i); val = v === null || v === undefined ? "pas de données" : l.fmt(v); }
   else if (l.kind === "cat") { const v = l.val(i); val = v ? l.cats[v][0] : "pas de données"; }
   else if (l.kind === "yield") val = `${h.yf[i]} nourriture, ${h.yp[i]} production, ${h.yg[i]} commerce`;
@@ -1747,14 +1794,12 @@ function showGuide() {
   try { localStorage.setItem("hh-guide", "1"); } catch (e) {}
   let ex = "";
   if (SR) {
-    const r = computeBilan("label").rows.pv;
-    if (r.n && r.mean !== null && r.placebo !== null) {
-      const sig = placeboVerdict(r);
-      ex = `<p><strong>Exemple réel.</strong> Les ${r.n} Cités de l'énergie mesurables ont gagné en moyenne ${fmtInd("pv", r.mean, true)} de solaire par rapport à leurs communes semblables, cinq ans après le label. Le test placebo donne ${fmtInd("pv", r.placebo, true)}, avec une marge de plus ou moins ${nf(2 * (r.placeboSe || 0))} W/hab. ${sig ? "L'écart des Cités de l'énergie dépasse nettement celui du placebo : l'effet est probablement réel." : "Les deux résultats se recouvrent : on ne peut donc pas affirmer que le label a, à lui seul, accéléré le solaire."}</p>`;
-    }
+    const M = impactMap("pv"), V = impactVerdict(M);
+    ex = `<p><strong>Exemple réel.</strong> Sur le solaire, les ${M.n} communes mesurables qui ont agi dépassent en moyenne ${sur10(M.m1)} de leurs communes semblables. Des communes qui n'ont rien fait, mesurées de la même façon : ${sur10(M.m2)}. Verdict : ${V.txt.toLowerCase()}.</p>`;
   }
   openPanel(head("Mode d'emploi", "Comment lire la carte", "") + `<div class="panel-body guide">
     <p>L'objectif de cette carte est de montrer l'impact des actions durables sur l'ensemble du territoire suisse. Voici comment la lire.</p>
+    <div class="sec"><h3>La vue Impact</h3><p>À l'ouverture, la carte montre l'<strong>impact des actions</strong>. Chaque commune qui a agi est colorée selon ce qu'elle a fait par rapport à dix communes semblables qui n'ont rien fait : <strong>vert</strong> si elle a progressé davantage, <strong>rouge</strong> si elle a progressé moins, couleur pâle si elle a fait à peu près comme elles. Les communes sans action restent sombres. Cliquez une commune colorée pour voir le détail de la mesure.</p></div>
     <div class="sec"><h3>1. Choisir ce que montre la carte</h3><p>La Suisse est découpée en 7 060 cases de 5,8 km². Chaque <strong>lentille</strong> (dans la liste à gauche, ou en bas sur téléphone) colore les cases selon un thème : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. La légende donne l'échelle des couleurs. Survolez ou touchez une case pour lire sa valeur.</p></div>
     <div class="sec"><h3>2. Voir l'évolution dans le temps</h3><p>Les lentilles « Transition » ont un <strong>curseur d'années</strong>. Glissez-le, ou appuyez sur lecture pour faire défiler les années. Cochez « Variation depuis » pour voir ce qui a changé depuis une année de départ : en vert ce qui s'est amélioré, en rouge ce qui s'est dégradé.</p></div>
     <div class="sec"><h3>3. Trouver les actions</h3><p>Les <strong>fanions verts</strong> marquent les communes qui ont mené une action : les Cités de l'énergie (label officiel) et les actions déclarées par les communes, administrations et associations. Cliquez une commune, ou cherchez-la en haut, pour voir ses actions ou en déclarer une.</p></div>
@@ -1809,6 +1854,102 @@ function renderImpact() {
   ensureVisible(W.communes.h[c]);
 }
 
+/* vue Impact */
+let impactInd = "pv";
+const impactCache = {};
+function rankScore(ind, r) {
+  const ties = r.n - r.above - r.below;
+  return ((IND[ind].dir > 0 ? r.above : r.below) + 0.5 * ties) / r.n;
+}
+function impactMap(ind) {
+  const key = ind + "|" + ACTS.length;
+  if (impactCache[key]) return impactCache[key];
+  const res = new Map(), ctxs = {};
+  for (const a of allActions()) {
+    const cx_ = ctxs[a.type] || (ctxs[a.type] = ctxFor(ind, a.type));
+    const r = Impact.estimate(cx_, a.c, a.year, IND[ind].H);
+    const score = r.status === "ok" ? rankScore(ind, r) : null;
+    const e = { a, r, score };
+    const prev = res.get(a.c);
+    if (!prev || (prev.score === null && score !== null) || (score !== null && prev.score !== null && a.year > prev.a.year)) res.set(a.c, e);
+  }
+  // placebo: pour chaque commune mesurée, une commune semblable sans action, même année d'action fictive
+  const acted = new Set(allActions().map((a) => a.c));
+  const pctx = ctxFor(ind, "__placebo__");
+  let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const S1 = [], S2 = [];
+  for (const e of res.values()) {
+    if (e.score === null) continue;
+    S1.push(e.score);
+    const cand = SR.twins.i[e.a.c].filter((j) => !acted.has(j) && W.communes.pop[j] > 0);
+    if (!cand.length) continue;
+    const j = cand[Math.floor(rand() * Math.min(cand.length, 15))];
+    const r = Impact.estimate(pctx, j, e.a.year, IND[ind].H);
+    if (r.status === "ok") S2.push(rankScore(ind, r));
+  }
+  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0.5);
+  const vr = (a) => { if (a.length < 2) return 0; const mu = mean(a); return a.reduce((x, y) => x + (y - mu) ** 2, 0) / (a.length - 1) / a.length; };
+  const m1 = mean(S1), m2 = mean(S2), se = Math.sqrt(vr(S1) + vr(S2));
+  return (impactCache[key] = { res, n: S1.length, pn: S2.length, m1, m2, z: se > 0 ? (m1 - m2) / se : 0, total: res.size });
+}
+const sur10 = (x) => fmt1.format(10 * x).replace(/,0$/, "") + " sur 10";
+function impactVerdict(M) {
+  if (M.n < 10 || M.pn < 10) return { cls: "no", txt: "Pas assez de communes mesurables" };
+  if (M.z > 3) return { cls: "ok", txt: "Effet positif net" };
+  if (M.z > 2) return { cls: "ok", txt: "Léger avantage, à confirmer" };
+  if (M.z < -2) return { cls: "no", txt: "Moins bien que sans action" };
+  return { cls: "no", txt: "Effet non démontré" };
+}
+function renderImpactLegend(el) {
+  const M = impactMap(impactInd), I = IND[impactInd], V = impactVerdict(M);
+  el.classList.add("explain");
+  el.innerHTML = `<h3>Les actions écologiques ont-elles un effet ?</h3>
+    <div class="seg" role="group" aria-label="Indicateur mesuré">${Object.keys(IND).map((k) => `<button data-iind="${k}" aria-pressed="${k === impactInd}">${IND[k].name}</button>`).join("")}</div>
+    <p class="lead">Chaque commune colorée a mené une action. On compare son évolution (${I.name.toLowerCase()}) à celle de dix communes semblables qui n'ont rien fait.</p>
+    <div class="keys">
+      <span><i style="background:${DIV[5]}"></i>Mieux que ses communes semblables</span>
+      <span><i style="background:${DIV[2]}"></i>Comme elles</span>
+      <span><i style="background:${DIV[0]}"></i>Moins bien qu'elles</span>
+      <span><i style="background:#56616a"></i>Action trop ancienne ou trop récente pour être mesurée</span>
+      <span><i style="background:#232d32;border:1px solid var(--rule)"></i>Aucune action connue</span>
+    </div>
+    <p class="lead" style="margin:0 0 6px">En moyenne, une commune qui a agi fait mieux que <strong>${sur10(M.m1)}</strong> de ses communes semblables. Une commune qui n'a rien fait : <strong>${sur10(M.m2)}</strong>. Sans aucun effet, on attendrait 5 sur 10.</p>
+    <span class="pill ${V.cls}">${V.txt}</span>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-guide">Comment lire la carte</button><button class="btn small" id="lg-over">Voir le résultat</button></div>`;
+  el.querySelectorAll("[data-iind]").forEach((b) => b.addEventListener("click", () => { impactInd = b.dataset.iind; buildFills(); renderLegend(); dirty = true; if (!$("#panel").hidden && $("#panel").dataset.view === "impact") showImpactOverview(); }));
+  const g = el.querySelector("#lg-guide"); if (g) g.addEventListener("click", showGuide);
+  const o = el.querySelector("#lg-over"); if (o) o.addEventListener("click", showImpactOverview);
+}
+function impactTip(c) {
+  if (c < 0) return "";
+  const e = impactMap(impactInd).res.get(c), I = IND[impactInd];
+  if (!e) return "Aucune action connue dans cette commune.";
+  if (e.score === null) return `${e.a.title} (${e.a.year}) : pas mesurable sur ${I.name.toLowerCase()}.`;
+  return `${e.a.title} (${e.a.year}) : a fait mieux que ${Math.round(e.score * e.r.n)} communes semblables sur ${e.r.n}. Cliquez pour le détail.`;
+}
+function showImpactOverview() {
+  selected = null; selPath = null; dirty = true;
+  const M = impactMap(impactInd), I = IND[impactInd], V = impactVerdict(M), cc = W.communes;
+  const list = [...M.res.values()].filter((e) => e.score !== null);
+  const best = list.slice().sort((a, b) => I.dir * (b.r.gap - a.r.gap)).slice(0, 5);
+  const bar = (label, v, col) => `<div class="cbar"><span>${label}</span><span class="tr2"><i style="width:${Math.round(100 * v)}%;background:${col}"></i><span class="half"></span></span><b>${fmt1.format(10 * v)}</b></div>`;
+  openPanel(head("Vue Impact", "Les actions ont-elles un effet ?", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
+    <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">Pour chaque commune qui a mené une action, la carte compare son évolution, avant et après l'action, à celle de dix communes semblables qui n'ont rien fait. On compte combien de ces dix communes elle a dépassées. Sans aucun effet, une commune en dépasse en moyenne 5 sur 10.</p>
+    <div class="bigstats">
+      <div class="bigstat act"><b>${sur10(M.m1)}</b><span>communes semblables dépassées, en moyenne, par les ${M.n} communes qui ont agi</span></div>
+      <div class="bigstat"><b>${sur10(M.m2)}</b><span>pour des communes qui n'ont rien fait (test placebo)</span></div>
+    </div>
+    <div class="compare">${bar("Ont agi", M.m1, "#5a9e78")}${bar("Rien fait", M.m2, "#9fb0b0")}</div>
+    <div><span class="pill ${V.cls}">${V.txt}</span></div>
+    <p class="note" style="margin:0">Le trait blanc marque 5 sur 10, ce qu'on attend du simple hasard. ${M.z > 2 ? "Les communes qui ont agi font un peu mieux que celles qui n'ont rien fait, et cet écart dépasse ce que le hasard produit d'habitude." : "Les deux résultats sont proches : sur cet indicateur, on ne voit pas de différence nette entre les communes qui ont agi et les autres. Cela ne prouve pas que les actions sont inutiles : leurs effets peuvent porter sur d'autres domaines ou demander plus de temps."}</p>
+    ${best.length ? `<div class="sec"><h3>Les plus grands écarts positifs</h3><div class="rank">${best.map((e) => `<button data-imp="${e.a.c}"><span>${esc(cc.n[e.a.c])}</span><span>${fmtInd(impactInd, e.r.gap, true)}</span></button>`).join("")}</div></div>` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-guide>Comment lire la carte</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
+  </div>`);
+  const p = $("#panel");
+  p.dataset.view = "impact";
+  p.querySelectorAll("[data-imp]").forEach((b) => b.addEventListener("click", () => { const e = M.res.get(+b.dataset.imp); if (e) { openImpact(e.a.c, e.a); impactState.ind = impactInd; impactState.H = IND[impactInd].H; renderImpact(); } }));
+}
+
 /* bilan national d'un type d'action */
 function computeBilan(type) {
   const key = type + "|" + ACTS.length;
@@ -1841,7 +1982,7 @@ function bilanHTML() {
   if (pv.n) {
     const diff = pv.mean - pv.placebo, sd = Math.sqrt((pv.se || 0) ** 2 + (pv.placeboSe || 0) ** 2);
     const sig = Math.abs(diff) > 2 * sd;
-    lead = `<p class="note" style="margin:0 0 8px">Solaire : ${pv.n} communes mesurables. Elles ont gagné en moyenne ${fmtInd("pv", Math.abs(pv.mean), false)} de ${pv.mean >= 0 ? "plus" : "moins"} que leurs communes semblables dans les ${IND.pv.H} ans suivant ${bilanType === "label" ? "le label" : "l'action"}. Le même calcul sur des communes sans ${bilanType === "label" ? "label" : "action"}, à des dates tirées au sort, donne ${fmtInd("pv", pv.placebo, true)}. ${sig ? "L'écart se distingue de ce test." : "L'écart ne se distingue pas de ce test : on ne peut pas conclure à un effet."}</p>`;
+    lead = `<p class="note" style="margin:0 0 8px">Solaire : ${pv.n} communes mesurables. Elles ont gagné en moyenne ${fmtInd("pv", Math.abs(pv.mean), false)} de ${pv.mean >= 0 ? "plus" : "moins"} que leurs communes semblables dans les ${IND.pv.H} ans suivant ${bilanType === "label" ? "le label" : "l'action"}. Le même calcul sur des communes sans ${bilanType === "label" ? "label" : "action"}, à des dates tirées au sort, donne ${fmtInd("pv", pv.placebo, true)}. Le verdict, qui compte combien de communes semblables chaque commune dépasse, se trouve dans la vue Impact.</p>`;
   }
   return `<div class="sec"><h3>Mesurer l'impact des actions</h3>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">Type d'action <select id="bilan-type" class="sel">${types.map((t) => `<option value="${t}"${t === bilanType ? " selected" : ""}>${esc(AT[t] ? AT[t].n : t)}</option>`).join("")}</select></label>
@@ -1859,7 +2000,7 @@ function ensureFit() {
   if (cw < 80 || ch < 80) return;
   if (!fitted && $("#panel").hidden && !selected) {
     let seen = false; try { seen = localStorage.getItem("hh-guide") === "1"; } catch (e) {}
-    if (!seen && SR) showGuide(); else if (cw > 760) showNation();
+    if (SR && cw > 760) showImpactOverview(); else if (!seen && SR) showImpactOverview(); else if (cw > 760) showNation();
   }
   const ft = fitTarget(bounds(), 0.02);
   if (!(ft.s > 0)) return;
@@ -1875,12 +2016,12 @@ async function start() {
     $("#loading").innerHTML = `<div><strong>Helvetia Hex</strong>Les données de la carte n'ont pas pu être chargées. Rechargez la page.</div>`;
     return;
   }
-    if (SR) initSeries(); else LENSES.forEach((g) => (g.items = g.items.filter((l) => l.kind !== "series" && l.kind !== "snap")));
+    if (SR) initSeries(); else LENSES.forEach((g) => (g.items = g.items.filter((l) => l.kind !== "series" && l.kind !== "snap" && l.kind !== "impact")));
   LENS.vote0 && voteLens(LENS.vote0); LENS.vote1 && voteLens(LENS.vote1);
   buildBase();
   renderLenses(); renderLayers(); buildSearch(); setupInput();
   let saved = null; try { saved = localStorage.getItem("hh-lens"); } catch (e) {}
-  setLens(saved && LENS[saved] ? saved : "terrain");
+  setLens(SR ? "impact" : (saved && LENS[saved] ? saved : "terrain"));
   resize();
   if (cw <= 760) $("#q").placeholder = "Chercher";
   ensureFit();
