@@ -97,14 +97,14 @@ with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
     page = f.read()
 # empreinte de chaque fichier de données dans son adresse: un navigateur ne garde jamais une ancienne version en cache
 import hashlib
-for n in ("world.json", "features.json", "series.json", "references.json"):
+for n in ("world.json", "features.json", "series.json", "references.json", "land.json"):
     src = os.path.join(ROOT, "data", n)
     if os.path.exists(src):
         h = hashlib.sha256(open(src, "rb").read()).hexdigest()[:10]
         page = page.replace(f'"data/{n}"', f'"data/{n}?v={h}"')
 with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
     f.write(HEAD + page + TAIL)
-for n in ("world.json", "features.json", "series.json", "references.json"):
+for n in ("world.json", "features.json", "series.json", "references.json", "land.json"):
     if os.path.exists(os.path.join(ROOT, "data", n)):
         shutil.copy(os.path.join(ROOT, "data", n), os.path.join(OUT, "data", n))
 for n in ("lib.php", "actions.php", "confirm.php", "remove.php", "admin.php"):

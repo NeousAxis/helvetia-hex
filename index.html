@@ -1269,6 +1269,8 @@ const SOURCES = `<ul>
   <li><a href="https://data.geo.admin.ch/browser/index.html#/collections/ch.bazl.flugplaetze-heliports" target="_blank" rel="noopener">Aérodromes</a><span>OFAC, aérodromes ouverts au trafic public</span></li>
   <li><a href="https://data.geo.admin.ch/browser/index.html#/collections/ch.bfe.elektrizitaetsproduktionsanlagen" target="_blank" rel="noopener">Installations de production d'électricité</a><span>OFEN, installations photovoltaïques et leur date de mise en service</span></li>
   <li><a href="https://www.reporterenergie.ch" target="_blank" rel="noopener">Reporter Énergie</a><span>geoimpact et SuisseEnergie, chauffage par commune depuis 2021, licence CC BY 4.0</span></li>
+  <li><a href="https://data.geo.admin.ch/browser/index.html#/collections/ch.bfs.arealstatistik" target="_blank" rel="noopener">Statistique de la superficie, série chronologique</a><span>OFS, points de 100 m, relevés 1979/85 à 2020/25, pour l'usage du sol entre les deux derniers relevés</span></li>
+  <li><a href="https://www.bfs.admin.ch/bfs/fr/home/statistiques/population.html" target="_blank" rel="noopener">Bilan démographique par commune</a><span>OFS, effectif au 31 décembre, depuis 1981</span></li>
   <li><a href="https://www.bfs.admin.ch/bfs/fr/home.assetdetail.30445308.html" target="_blank" rel="noopener">Parc des véhicules routiers par commune</a><span>OFS et OFROU, voitures de tourisme par carburant, chaque année depuis 2010 (ruptures de méthode en 2018 et 2025)</span></li>
   <li><a href="https://data.geo.admin.ch/browser/index.html#/collections/ch.bfs.gebaeude_wohnungs_register_waermequelle_heizung" target="_blank" rel="noopener">Registre fédéral des bâtiments, source de chaleur</a><span>OFS, bâtiments existants</span></li>
   <li><a href="https://data.geo.admin.ch/browser/index.html#/collections/ch.bafu.klima-co2_ausstoss_gebaeude" target="_blank" rel="noopener">Émissions directes de CO₂ des bâtiments</a><span>OFEV, estimation selon la norme SIA 380/1</span></li>
@@ -2117,7 +2119,7 @@ function showEngageOverview() {
     ${em.CH || em.EU || em.World ? `<div class="sec"><h3>Émissions totales et Accord de Paris</h3><div class="eng-lv">${emRow("Suisse", em.CH)}${emRow("Union européenne", em.EU)}${emRow("Monde", em.World)}</div><div style="display:grid;gap:4px;margin-top:6px">${emTxt("Suisse", em.CH)}${emTxt("Union européenne", em.EU)}${emTxt("Monde", em.World)}</div></div>` : ""}
     <div class="sec"><h3>Villes de plus de 30 000 habitants</h3><div class="rank">${big.map(([c, g]) => `<button data-go="commune:${c}"><span>${esc(cc.n[c])}</span><span>${pctTxt(g.ratio)}</span></button>`).join("")}</div></div>
     <div class="sec"><h3>Les critères</h3>${E.criteria.map((cr) => `<p class="note" style="margin:0 0 6px"><b>${esc(cr.name)}</b> : ${esc(cr.engagement)}${srcLink(cr.src)} ${cr.method ? esc(cr.method) : ""}${cr.odd ? ` ODD ${esc(cr.odd)}.` : ""}</p>`).join("")}</div>
-    ${pb ? `<div class="sec"><h3>Les 9 limites planétaires</h3>${E.boundariesNote ? `<p class="note" style="margin:0 0 6px">${esc(E.boundariesNote)}</p>` : ""}<div class="eng-pb">${pb}</div><p class="note" style="margin-top:6px">● couverte par les critères ; ○ pas mesurable commune par commune avec les données ouvertes actuelles.</p></div>` : ""}
+    ${pb ? `<div class="sec"><h3>Les 9 limites planétaires</h3>${E.boundariesNote ? `<p class="note" style="margin:0 0 6px">${esc(E.boundariesNote)}</p>` : ""}<div class="eng-pb">${pb}</div>${LAND && LAND.nat ? `<p class="note" style="margin-top:6px">Usage du sol, Suisse : ${nf(LAND.nat.m2_prev)} m² de surfaces bâties par habitant au relevé précédent, ${nf(LAND.nat.m2_last)} m² au dernier ; surfaces bâties ${LAND.nat.built_pct >= 0 ? "+" : "−"}${fmt1.format(Math.abs(LAND.nat.built_pct))} %, habitants ${LAND.nat.pop_pct >= 0 ? "+" : "−"}${fmt1.format(Math.abs(LAND.nat.pop_pct))} %. Détail dans chaque fiche communale.</p>` : ""}<p class="note" style="margin-top:6px">● mesurée sur la carte ; ○ pas mesurable commune par commune avec les données ouvertes actuelles.</p></div>` : ""}
     ${E.odd ? `<div class="sec"><h3>Objectifs de développement durable (ODD)</h3><p class="note" style="margin:0">${esc(E.odd.text)}${srcLink(E.odd.src)}</p></div>` : ""}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
@@ -2125,7 +2127,31 @@ function showEngageOverview() {
 }
 
 /* bilan de transition d'une commune */
-let REFS = null;
+let REFS = null, LAND = null;
+/* usage du sol: constat séparé, hors du rythme face aux engagements */
+function landAgg(list) {
+  let b0 = 0, p0 = 0, b1 = 0, p1 = 0;
+  for (const c of list) { const r = LAND.com[c]; if (!r || !r[2] || !r[5]) continue; b0 += r[1]; p0 += r[2]; b1 += r[4]; p1 += r[5]; }
+  return p0 && p1 ? { m0: (b0 * 1e4) / p0, m1: (b1 * 1e4) / p1 } : null;
+}
+function landHTML(c) {
+  if (!LAND || !LAND.com || !LAND.com[c]) return "";
+  const [y0, h0, p0, y1, h1, p1] = LAND.com[c], cc = W.communes, K = W.cantons[cc.kt[c]];
+  const pc = (a, b) => { const x = (100 * (b - a)) / a; return (x >= 0 ? "+" : "−") + fmt1.format(Math.abs(x)) + " %"; };
+  const m0 = p0 ? (h0 * 1e4) / p0 : null, m1 = p1 ? (h1 * 1e4) / p1 : null;
+  const kt = landAgg(cc.n.map((_, j) => j).filter((j) => cc.kt[j] === cc.kt[c]));
+  const N = LAND.nat;
+  return `<div class="sec" id="land-sec"><h3>Usage du sol</h3>
+    <p class="note" style="margin:0 0 6px">Constat séparé, en dehors du rythme face aux engagements. Il suit la limite planétaire « changement d'usage des sols » à travers les surfaces d'habitat et d'infrastructure (bâtiments, routes, parcs, installations).</p>
+    <div class="rows">
+      ${row(`Surfaces bâties, relevé ${y1}`, nf(h1) + " ha")}
+      ${m1 ? row("Par habitant", nf(m1) + " m²") : ""}
+      ${row(`Évolution depuis le relevé ${y0}`, `${h1 - h0 >= 0 ? "+" : "−"}${nf(Math.abs(h1 - h0))} ha (${pc(h0, h1)})`)}
+      ${p0 && p1 ? row(`Habitants, ${y0} à ${y1}`, pc(p0, p1)) : ""}
+      ${m0 && m1 ? row("Surface bâtie par habitant", `${nf(m0)} m² en ${y0}, ${nf(m1)} m² en ${y1}`) : ""}
+    </div>
+    <p class="note" style="margin-top:6px">${kt ? `${esc(K.n)} : ${nf(kt.m1)} m² par habitant au dernier relevé. ` : ""}${N ? `Suisse : ${nf(N.m2_last)} m² par habitant (${nf(N.m2_prev)} m² au relevé précédent). ` : ""}Une surface par habitant qui baisse signifie que la population augmente plus vite que les surfaces bâties. Les relevés de la statistique de la superficie ne reviennent que tous les quelques années : pour cette commune, les deux derniers datent de ${y0} et ${y1}.</p></div>`;
+}
 const BIND = [
   { k: "pv", rk: "pour la puissance solaire par habitant (1re = la plus élevée)", name: "Solaire installé", art: "le solaire", unit: "W/hab", dir: 1, dec: 0, src: "Puissance solaire installée par habitant, Office fédéral de l'énergie" },
   { k: "heat", rk: "pour la part de chauffage renouvelable (1re = la plus élevée)", name: "Chauffage renouvelable", art: "le chauffage renouvelable", unit: "%", dir: 1, dec: 1, src: "Part des bâtiments, Reporter Énergie" },
@@ -2224,7 +2250,7 @@ function bulletinHTML(c) {
   const peerTxt = isBig ? `aux ${bStats("pv").big.length - 1} autres villes suisses de plus de 30 000 habitants` : `aux ${SR.twins.i[c].length} communes suisses qui lui ressemblent le plus (taille, densité, altitude, emplois, langue)`;
   const sum = `<div class="bul-head">Position de <b>${esc(name)}</b> parmi ${isBig ? "les villes suisses de plus de 30 000 habitants" : "ses communes semblables (taille, densité, altitude, emplois, langue)"} : ${ranks.join(" ; ")}.<br><span style="color:var(--mute);font-size:12px">Sur chaque barre, de la valeur la plus basse à la plus haute : le point doré pour ${esc(name)}, les petits points pour les communes de comparaison, les traits blancs pour la moyenne suisse et celle du canton${REFS ? ", les traits bleus pour l'Europe et le monde" : ""}.</span></div>`;
   const obj = objHTML(c);
-  return `${engageBlockHTML(c)}<div class="sec"><h3>Valeurs et comparaisons</h3><div class="bul">${sum}${blocks}${obj}</div></div>`;
+  return `${engageBlockHTML(c)}${landHTML(c)}<div class="sec"><h3>Valeurs et comparaisons</h3><div class="bul">${sum}${blocks}${obj}</div></div>`;
 }
 function tOf(k, kk) {
   const d = SR[k].dates && SR[k].dates[kk];
@@ -2432,8 +2458,9 @@ async function start() {
   try {
     const sP = fetch("data/series.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const rP = fetch("data/references.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const lP = fetch("data/land.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [w, f] = await Promise.all([fetch("data/world.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), fetch("data/features.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })]);
-    W = w; F = f; SR = await sP; REFS = await rP;
+    W = w; F = f; SR = await sP; REFS = await rP; LAND = await lP;
   } catch (e) {
     $("#loading").innerHTML = `<div><strong>Helvetia Hex</strong>Les données de la carte n'ont pas pu être chargées. Rechargez la page.</div>`;
     return;

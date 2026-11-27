@@ -336,7 +336,7 @@
    {
     "name": "Changement climatique",
     "local": true,
-    "status": "franchie dans le monde. Mesurée ici par la chaleur des bâtiments, les voitures et le solaire.",
+    "status": "franchie dans le monde. Mesurée ici par le rythme face aux engagements : solaire, chauffage, voitures.",
     "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
    },
    {
@@ -347,8 +347,8 @@
    },
    {
     "name": "Changement d'usage des sols",
-    "local": false,
-    "status": "franchie dans le monde ; jugée « risquée » pour la Suisse (OFEV, 2015). Mesurable commune par commune avec la statistique de la superficie : critère prévu.",
+    "local": true,
+    "status": "franchie dans le monde ; jugée « risquée » pour la Suisse (OFEV, 2015). Suivie ici par un constat séparé : surfaces bâties par habitant, commune par commune, entre les deux derniers relevés de la statistique de la superficie.",
     "src": "https://pb.unepgrid.ch/planetary_boundaries_switzerland_summary_fr.pdf"
    },
    {
