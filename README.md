@@ -1,10 +1,12 @@
 # Helvetia Hex
 
-La Suisse réelle en 7 060 cases hexagonales, à la manière d'un jeu de stratégie, construite à partir des données ouvertes fédérales. La carte sert à mesurer l'effet des actions écologiques menées sur le territoire par les communes, les administrations et les associations.
+Mesurer l'impact réel des actions écologiques menées sur le territoire par les administrations publiques. Communes, cantons et associations y déclarent leurs actions, et la carte suit leur effet année après année sur des indicateurs publics : solaire installé, chauffage renouvelable, voitures électriques, qualité de l'air. Chaque commune est comparée à des communes semblables qui n'ont pas agi, pour distinguer l'effet de l'action de la tendance générale.
+
+La carte couvre toute la Suisse en 7 060 cases hexagonales, construites à partir des données ouvertes fédérales.
 
 Carte en ligne : https://regenereplus.ch/carte/ (un outil de [Régénère Plus](https://regenereplus.ch)).
 
-*English: an open map of Switzerland in hexagonal tiles, built from Swiss federal open data, to measure the effect of ecological actions by public administrations. Licence AGPL-3.0.*
+*English: measure the real impact of ecological actions carried out by Swiss public administrations, by comparing each municipality with similar ones that did not act, from federal open data. Licence AGPL-3.0.*
 
 ## Ce que fait la carte
 

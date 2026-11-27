@@ -15,7 +15,7 @@ OUT = os.path.join(ROOT, "site" if mode == "prod" else "site-local", "carte")
 HEAD = ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<meta name="hh-api" content="api/">'
-        '<meta name="description" content="La Suisse réelle en cases hexagonales : transition énergétique, actions publiques et mesure de leur effet, d\'après les données ouvertes fédérales.">'
+        '<meta name="description" content="Mesurer l\'impact réel des actions écologiques menées sur le territoire par les administrations publiques suisses, d\'après les données ouvertes fédérales.">'
         '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 22%22%3E%3Cpath d=%22M10 0l10 5.5v11L10 22 0 16.5v-11z%22 fill=%22%23e2483c%22/%3E%3C/svg%3E">'
         '<style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
         'body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>')
