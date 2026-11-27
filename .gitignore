@@ -1,0 +1,6 @@
+.secrets/
+site/
+site-local/
+*.zip
+.DS_Store
+.claude/

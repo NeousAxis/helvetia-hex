@@ -1,0 +1,39 @@
+<?php
+// Helvetia Hex: publication d'une action déclarée. Le lien de l'e-mail ouvre cette page; seul le bouton (POST) publie,
+// pour que les antivirus qui visitent les liens ne publient rien.
+declare(strict_types=1);
+require __DIR__ . '/lib.php';
+
+$post = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+$id = (string) ($post ? ($_POST['id'] ?? '') : ($_GET['id'] ?? ''));
+$t = (string) ($post ? ($_POST['t'] ?? '') : ($_GET['t'] ?? ''));
+if (!preg_match('/^[a-f0-9]{16}$/', $id) || !preg_match('/^[a-f0-9]{48}$/', $t)) {
+    page('Lien invalide', '<p>Ce lien de confirmation est incomplet. Copiez-le en entier depuis l\'e-mail.</p>', 400);
+}
+$store = read_store();
+$a = null;
+foreach ($store['actions'] as $x) {
+    if (($x['id'] ?? '') === $id) {
+        $a = $x;
+    }
+}
+if (!$a || !isset($a['confirm_hash']) || !hash_equals($a['confirm_hash'], hsh('c:' . $t))) {
+    $msg = $a && ($a['status'] ?? '') === 'published' ? 'Cette action est déjà publiée.' : 'Ce lien a expiré ou a déjà été utilisé.';
+    page('Lien inactif', '<p>' . esc($msg) . '</p>', $a ? 200 : 404);
+}
+$name = communes()[(string) $a['bfs']] ?? '';
+$summary = '<div class="card"><strong>' . esc($a['title']) . '</strong><br>' . esc($name) . ', ' . esc($a['date']) . '<br>Déclarée par ' . esc($a['org']) . '</div>';
+if (!$post) {
+    page('Publier l\'action', $summary . '<form method="post"><input type="hidden" name="id" value="' . esc($id) . '"><input type="hidden" name="t" value="' . esc($t) . '"><button type="submit">Publier l\'action sur la carte</button></form>');
+}
+$ok = with_store(function (array &$store) use ($id, $t) {
+    $i = find_action($store, $id);
+    if ($i === null || !isset($store['actions'][$i]['confirm_hash']) || !hash_equals($store['actions'][$i]['confirm_hash'], hsh('c:' . $t))) {
+        return false;
+    }
+    $store['actions'][$i]['status'] = 'published';
+    $store['actions'][$i]['published_at'] = gmdate('c');
+    unset($store['actions'][$i]['confirm_hash']);
+    return true;
+});
+page($ok ? 'Action publiée' : 'Lien inactif', $ok ? $summary . '<p>L\'action apparaît maintenant sur la carte. Gardez l\'e-mail : il contient le lien pour la retirer.</p>' : '<p>Ce lien a expiré ou a déjà été utilisé.</p>');
