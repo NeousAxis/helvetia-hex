@@ -182,7 +182,6 @@ button { font: inherit; color: inherit; }
 .legend.explain .keys span { display: flex; align-items: center; gap: 8px; }
 .legend.explain .keys i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
 .legend.explain .seg { margin-bottom: 8px; }
-.legend.explain #lg-over { display: none; }
 .legend.explain .seg button { height: 26px; padding: 0 8px; font-size: 11.5px; }
 .bigstats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .bigstat { background: var(--slate-2); border-radius: 4px; padding: 10px; display: grid; gap: 2px; }
@@ -476,7 +475,7 @@ const C = () => W.communes;
 const LENSES = [
   { group: "Engagements", items: [
     { id: "engage", name: "Rythme face aux engagements", sw: "#7fb2c6", kind: "engage", title: "Rythme face aux engagements", desc: "" },
-    { id: "impact", name: "Effet des actions déclarées", sw: "#9fb0b0", kind: "impact", title: "Les actions écologiques ont-elles un effet ?", desc: "" },
+    { id: "impact", name: "Actions et rythme", sw: "#9fb0b0", kind: "impact", title: "Actions et rythme", desc: "" },
   ]},
   { group: "Carte", items: [
     { id: "terrain", name: "Terrain", sw: "#7ea653", title: "Terrain", desc: "Couverture du sol dominante par case (statistique de la superficie, relevés 2013 à 2024).", kind: "terrain" },
@@ -540,8 +539,7 @@ function lensColor(l, i) {
     const c = cm[i];
     const e = c >= 0 ? impactMap(impactInd).res.get(c) : null;
     if (!e) return shadeHex("#232d32", shade[i] * 0.05);
-    if (e.score === null) return shadeHex("#56616a", shade[i] * 0.05);
-    return shadeHex(ramp(DIV, Math.round(e.score * 10) / 10), shade[i] * 0.04);
+    return shadeHex(actionCol(e), shade[i] * 0.04);
   }
   if (l.kind === "series" || l.kind === "snap") {
     const v = seriesVal(l, i);
@@ -1153,7 +1151,7 @@ function showNation() {
         ${v.map((x) => voteMeter(x.label, x.yes, x.turnout) + `<div class="note" style="margin-top:3px">${x.accepted ? "Acceptée" : "Rejetée"}. ${x.cantonsYes === 0 ? "Aucun canton ne l'a acceptée." : x.cantonsYes + " canton" + (x.cantonsYes > 1 ? "s l'ont acceptée." : " l'a acceptée.")}</div>`).join("")}
       </div>
       ${SR ? bilanHTML() : ""}
-      <div class="sec"><h3>Comment lire la carte</h3><p class="note" style="margin:0 0 8px">Choisissez une lentille à gauche, cliquez une commune, puis « Mesurer l'écart » pour voir l'effet d'une action. Le mode d'emploi explique chaque étape et le test placebo.</p><button class="btn small" data-guide>Ouvrir le mode d'emploi</button></div>
+      <div class="sec"><h3>Comment lire la carte</h3><p class="note" style="margin:0 0 8px">Choisissez une lentille à gauche et cliquez une commune. Le mode d'emploi explique chaque vue.</p><button class="btn small" data-guide>Ouvrir le mode d'emploi</button></div>
       <div class="sec sources"><h3>Sources</h3>${SOURCES}</div>
       <p class="note">Idée et grammaire visuelle inspirées de <a href="https://karpathy.ai/usaciv/" target="_blank" rel="noopener">usaciv</a> d'Andrej Karpathy. Revenu, PIB cantonal et tourisme ne figurent pas encore dans cette première version.</p>
     </div>`);
@@ -1295,7 +1293,12 @@ function setLens(id) {
 }
 function renderLenses() {
   $("#lenses").innerHTML = LENSES.map((g) => `<div class="lens-group"><h2>${esc(g.group)}</h2>${g.items.map((l) => `<button class="lens" data-id="${l.id}" aria-pressed="false"><i style="background:${l.sw}"></i>${esc(l.name)}</button>`).join("")}</div>`).join("");
-  document.querySelectorAll(".lens").forEach((b) => b.addEventListener("click", () => setLens(b.dataset.id)));
+  document.querySelectorAll(".lens").forEach((b) => b.addEventListener("click", () => {
+    setLens(b.dataset.id);
+    // sur grand écran, la vue d'ensemble de la lentille suit le choix, sauf si une fiche est ouverte
+    const P = $("#panel"), free = P.hidden || P.dataset.view === "engage" || P.dataset.view === "impact";
+    if (cw > 760 && free && SR) { if (b.dataset.id === "impact") showImpactOverview(); else if (b.dataset.id === "engage" && REFS && REFS.engagements) showEngageOverview(); }
+  }));
 }
 function renderLayers() {
   const L = [["actions", "Actions"], ["cities", "Villes"], ["res", "Ressources"], ["wonders", "Merveilles"], ["rail", "Rail"]];
@@ -1636,7 +1639,7 @@ function actionsListHTML(c) {
     return `<div class="act"><div class="act-top"><b>${esc(a.title)}</b><span class="when">${fmtDate(a.date)}</span></div>
       <div class="meta">${AT[a.type] && AT[a.type].n !== a.title ? esc(AT[a.type].n) + ", " : ""}${esc(a.admin || "")}${a.note ? ". " + esc(a.note) : ""}.${src}</div>
       ${a.declared ? `<div class="meta">Déclarée par ${esc(a.org || "un contributeur")}, non vérifiée par Régénère Plus.</div>` : ""}
-      <div class="btns"><button class="btn small primary" data-impact="${esc(a.id)}">Mesurer l'écart</button>${canDel ? `<button class="btn small danger" data-del="${esc(a.id)}">Retirer</button>` : ""}</div></div>`;
+      <div class="btns"><button class="btn small primary" data-impact="${esc(a.id)}">Rythme avant et après</button>${canDel ? `<button class="btn small danger" data-del="${esc(a.id)}">Retirer</button>` : ""}</div></div>`;
   }).join("");
   return `<div class="res-list">${items || '<p class="note" style="margin:0">Aucune action enregistrée pour cette commune.</p>'}
     <div><button class="btn small" data-impact-free="${c}">Comparer avant et après une année choisie</button></div></div>`;
@@ -1785,131 +1788,87 @@ function refreshActs() {
   if (A && selected && selected.type === "commune" && !A.querySelector("details[open]")) { A.innerHTML = addHTML(selected.c); wireV2(A); }
 }
 
-/* avant / après */
+/* avant / après une action, pour une commune */
 function openImpact(c, a) {
   const type = a ? a.type : "autre";
   impactState = { c, a, type, year: a ? Math.min(a.year, 2026) : 2019, ind: a && AT[type] ? AT[type].ind : "pv", H: 0 };
-  impactState.H = IND[impactState.ind].H;
   renderImpact();
 }
 function impactChart(S, r) {
-  const ind = S.ind, Y = SR[ind].years, last = Y.length - 1, okv = (v) => v !== null && v !== undefined && Number.isFinite(v);
-  const ka = Math.max(0, Y.indexOf(Math.max(Y[0], Math.min(S.year - 6, Y[last] - 6))));
+  const ind = S.ind, Y = SR[ind].years, last = Y.length - 1;
+  const ka = Math.max(0, Y.indexOf(Math.max(Y[0], Math.min(S.year - 7, Y[last] - 7))));
   const ks = []; for (let k = ka; k <= last; k++) ks.push(k);
-  const cv = ks.map((k) => comVal(ind, S.c, k));
-  let tm = null, tlo = null, thi = null;
-  const nat = natSeries(ind), nv = ks.map((k) => nat[k]);
-  if (r.status === "ok") {
-    const c0 = comVal(ind, S.c, r.k0);
-    const d = (j, k) => { const a = comVal(ind, j, k), b = comVal(ind, j, r.k0); return okv(a) && okv(b) ? a - b : null; };
-    tm = []; tlo = []; thi = [];
-    for (const k of ks) {
-      const v = r.twins.map((j) => d(j, k)).filter(okv);
-      if (!v.length) { tm.push(null); tlo.push(null); thi.push(null); continue; }
-      tm.push(c0 + v.reduce((a, b) => a + b, 0) / v.length); tlo.push(c0 + Math.min(...v)); thi.push(c0 + Math.max(...v));
-    }
-  }
-  const all = cv.concat(tm || nv, tlo || [], thi || []).filter(okv);
+  const cv = ks.map((k) => comVal(ind, S.c, k)), nat = natSeries(ind), nv = ks.map((k) => nat[k]);
+  const all = cv.concat(nv).filter(okNum);
   if (all.length < 2) return '<p class="note">Pas assez de données pour tracer la série.</p>';
   let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
   const Wd = 320, Ht = 170, L = 40, Rr = 10, T = 10, B = 24;
   const X = (i) => L + ((Wd - L - Rr) * i) / Math.max(1, ks.length - 1), Yv = (v) => T + (Ht - T - B) * (1 - (v - lo) / (hi - lo));
-  const path = (a) => { let s = "", pen = false; a.forEach((v, i) => { if (!okv(v)) { pen = false; return; } s += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Yv(v).toFixed(1); pen = true; }); return s; };
-  let band = "";
-  if (tlo) {
-    const up = [], dn = [];
-    tlo.forEach((v, i) => { if (okv(v) && okv(thi[i])) { up.push(`${X(i).toFixed(1)} ${Yv(thi[i]).toFixed(1)}`); dn.unshift(`${X(i).toFixed(1)} ${Yv(v).toFixed(1)}`); } });
-    if (up.length > 1) band = `<path d="M${up.join("L")}L${dn.join("L")}Z" fill="var(--mute)" opacity="0.16"/>`;
-  }
+  const path = (a) => { let s = "", pen = false; a.forEach((v, i) => { if (!okNum(v)) { pen = false; return; } s += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Yv(v).toFixed(1); pen = true; }); return s; };
   const yi = ks.indexOf(Y.indexOf(S.year)), xa = yi >= 0 ? X(yi) - (X(1) - X(0)) / 2 : null;
   let win = "";
-  if (r.status === "ok") { const i0 = ks.indexOf(r.k0), i1 = ks.indexOf(r.k1); if (i0 >= 0 && i1 >= 0) win = `<rect x="${X(i0).toFixed(1)}" y="${T}" width="${(X(i1) - X(i0)).toFixed(1)}" height="${Ht - T - B}" fill="var(--brass)" opacity="0.07"/>`; }
+  if (r.status === "ok") { const i0 = ks.indexOf(r.kB), i1 = ks.indexOf(r.kA); if (i0 >= 0 && i1 >= 0) win = `<rect x="${X(i0).toFixed(1)}" y="${T}" width="${(X(i1) - X(i0)).toFixed(1)}" height="${Ht - T - B}" fill="var(--mute)" opacity="0.08"/>`; }
   const fy = (v) => (IND[ind].dec ? fmt1.format(v) : nf(v));
   const lab = (i) => `<text x="${X(i).toFixed(1)}" y="${Ht - 8}" text-anchor="middle" font-size="9.5" fill="var(--mute)">${Y[ks[i]]}</text>`;
   const ticks = [0, ks.length - 1].concat(yi > 0 && yi < ks.length - 1 ? [yi] : []).map(lab).join("");
-  return `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Évolution de l'indicateur pour la commune et ses communes semblables">
-    ${win}${band}
+  return `<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Évolution de l'indicateur pour la commune et pour la Suisse">
+    ${win}
     <line x1="${L}" y1="${Ht - B}" x2="${Wd - Rr}" y2="${Ht - B}" stroke="var(--rule)"/>
     <text x="${L - 4}" y="${(Yv(hi - pad) + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--mute)">${fy(hi - pad)}</text>
     <text x="${L - 4}" y="${(Yv(lo + pad) + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--mute)">${fy(lo + pad)}</text>
-    ${xa !== null ? `<line x1="${xa.toFixed(1)}" y1="${T}" x2="${xa.toFixed(1)}" y2="${Ht - B}" stroke="var(--swiss)" stroke-dasharray="3 3"/><text x="${(xa + 3).toFixed(1)}" y="${T + 9}" font-size="9.5" fill="var(--swiss)">action</text>` : ""}
-    <path d="${path(tm || nv)}" fill="none" stroke="var(--paper)" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.8"/>
+    ${xa !== null ? `<line x1="${xa.toFixed(1)}" y1="${T}" x2="${xa.toFixed(1)}" y2="${Ht - B}" stroke="var(--brass)" stroke-dasharray="3 3"/><text x="${(xa + 3).toFixed(1)}" y="${T + 9}" font-size="9.5" fill="var(--brass)">action</text>` : ""}
+    <path d="${path(nv)}" fill="none" stroke="var(--paper)" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.8"/>
     <path d="${path(cv)}" fill="none" stroke="var(--brass)" stroke-width="2.2"/>
     ${ticks}
   </svg>
-  <div class="spark-key"><span><i style="background:var(--brass)"></i>${esc(W.communes.n[S.c])}</span><span><i style="background:var(--paper)"></i>${tm ? "Communes semblables, ramenées au même départ" : "Moyenne suisse"}</span>${tm ? '<span><i style="background:var(--mute)"></i>Fourchette</span>' : ""}</div>`;
-}
-function readHTML() {
-  const line = (c, dash) => `<i class="key" style="height:0;border-top:${dash ? "2px dashed" : "3px solid"} ${c}"></i>`;
-  return `<div class="sec guide"><h3>Comment lire ce résultat</h3><ul>
-    <li>${line("var(--brass)")}<strong>La commune</strong> : son évolution réelle.</li>
-    <li>${line("var(--paper)", true)}<strong>Les communes semblables</strong> : leur évolution moyenne, ramenée au même point de départ. C'est ce qui se serait probablement passé sans l'action.</li>
-    <li><i class="key" style="height:10px;background:var(--mute);opacity:.4"></i><strong>La zone grise</strong> : de la commune semblable qui a le moins progressé à celle qui a le plus progressé.</li>
-    <li><strong>L'écart</strong> : la différence entre la commune et la moyenne des communes semblables. Si la courbe de la commune reste dans la zone grise, l'écart n'est pas plus grand que les différences habituelles entre communes : on ne peut pas l'attribuer à l'action.</li>
-  </ul><p>Une seule commune ne suffit pas pour conclure. Le bilan de toutes les communes ayant mené la même action, comparé au test placebo, se trouve dans la fiche « Suisse ».</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn small" data-guide>Comprendre le test placebo</button><button class="btn small" data-go="nation:0">Voir le bilan national</button></div></div>`;
+  <div class="spark-key"><span><i style="background:var(--brass)"></i>${esc(W.communes.n[S.c])}</span><span><i style="background:var(--paper)"></i>Moyenne suisse</span>${r.status === "ok" ? '<span><i style="background:var(--mute);opacity:.5"></i>Période avant l\'action</span>' : ""}</div>`;
 }
 function showGuide() {
   selected = null; selPath = null; dirty = true;
   try { localStorage.setItem("hh-guide", "1"); } catch (e) {}
-  let ex = "";
-  if (SR) {
-    const M = impactMap("pv"), V = impactVerdict(M);
-    ex = `<p><strong>Exemple réel.</strong> Sur le solaire, les ${M.n} communes mesurables qui ont agi dépassent en moyenne ${sur10(M.m1)} de leurs communes semblables. Des communes qui n'ont rien fait, mesurées de la même façon : ${sur10(M.m2)}. Verdict : ${V.txt.toLowerCase()}.</p>`;
-  }
   openPanel(head("Mode d'emploi", "Comment lire la carte", "") + `<div class="panel-body guide">
-    <p>L'objectif de cette carte est de montrer l'impact des actions durables sur l'ensemble du territoire suisse. Voici comment la lire.</p>
-    <div class="sec"><h3>La vue Impact</h3><p>À l'ouverture, la carte montre l'<strong>impact des actions</strong>. Chaque commune qui a agi est colorée selon ce qu'elle a fait par rapport à dix communes semblables qui n'ont rien fait : <strong>vert</strong> si elle a progressé davantage, <strong>rouge</strong> si elle a progressé moins, couleur pâle si elle a fait à peu près comme elles. Les communes sans action restent sombres. Cliquez une commune colorée pour voir le détail de la mesure.</p></div>
-    <div class="sec"><h3>1. Choisir ce que montre la carte</h3><p>La Suisse est découpée en 7 060 cases de 5,8 km². Chaque <strong>lentille</strong> (dans la liste à gauche, ou en bas sur téléphone) colore les cases selon un thème : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. La légende donne l'échelle des couleurs. Survolez ou touchez une case pour lire sa valeur.</p></div>
-    <div class="sec"><h3>2. Voir l'évolution dans le temps</h3><p>Les lentilles « Transition » ont un <strong>curseur d'années</strong>. Glissez-le, ou appuyez sur lecture pour faire défiler les années. Cochez « Variation depuis » pour voir ce qui a changé depuis une année de départ : en vert ce qui s'est amélioré, en rouge ce qui s'est dégradé.</p></div>
-    <div class="sec"><h3>3. Trouver les actions</h3><p>Les <strong>fanions verts</strong> marquent les communes qui ont mené une action : les Cités de l'énergie (label officiel) et les actions déclarées par les communes, administrations et associations. Cliquez une commune, ou cherchez-la en haut, pour voir ses actions ou en déclarer une.</p></div>
-    <div class="sec"><h3>4. Mesurer l'effet d'une action</h3><p>Dans la fiche d'une commune, <strong>« Mesurer l'écart »</strong> compare ce qui s'est passé dans la commune après l'action avec ce qui s'est passé, sur la même période, dans dix communes semblables (taille, densité, altitude, emplois, langue) qui n'ont pas mené ce type d'action. Ces communes semblables montrent l'évolution attendue sans l'action. La différence entre les deux s'appelle <strong>l'écart</strong>.</p></div>
-    <div class="sec"><h3>5. Le test placebo</h3><p>Un écart peut apparaître par simple hasard : deux communes semblables n'évoluent jamais exactement de la même façon. Le test placebo sert à vérifier que l'écart mesuré est plus grand que ce hasard.</p><p>Comme dans un essai de médicament, où l'on compare le vrai traitement à une pilule sans effet, on refait exactement le même calcul sur des <strong>communes qui n'ont mené aucune action</strong>, en leur attribuant une <strong>fausse date d'action tirée au sort</strong>. Puisqu'elles n'ont rien fait, leur écart devrait être proche de zéro.</p><ul><li>Si l'écart des vraies actions est <strong>nettement plus grand</strong> que celui du placebo, l'effet est probablement réel.</li><li>S'il est <strong>du même ordre</strong>, on ne peut pas conclure : l'écart peut venir du hasard ou des différences entre communes.</li></ul>${ex}<p>Le bilan complet, indicateur par indicateur, se trouve dans la fiche « Suisse », section « Mesurer l'impact des actions ».</p></div>
-    <div class="sec"><h3>À garder en tête</h3><p>Un écart n'est pas une preuve : les communes qui agissent sont souvent déjà plus engagées que les autres. Le chauffage et les voitures électriques ne sont suivis que depuis 2021 : pour une action plus ancienne, il n'existe pas de période « avant » sur ces indicateurs, et la carte l'indique au lieu de donner un faux résultat.</p></div>
-    <div><button class="btn small" data-go="nation:0">Voir le bilan national</button></div>
+    <p>Cette carte montre où en est la transition écologique sur l'ensemble du territoire suisse, à partir des données ouvertes fédérales. Voici comment la lire.</p>
+    <div class="sec"><h3>1. Rythme face aux engagements</h3><p>À l'ouverture, chaque commune est colorée selon le <strong>rythme</strong> auquel elle avance vers les objectifs climatiques fixés par la loi suisse (Accord de Paris, loi sur le climat, loi sur l'énergie), en pourcentage du rythme nécessaire pour les atteindre à la date prévue. Cliquez une commune pour voir chaque critère : valeur actuelle, rythme actuel, rythme nécessaire et année d'atteinte si le rythme se maintient.</p></div>
+    <div class="sec"><h3>2. Choisir ce que montre la carte</h3><p>La Suisse est découpée en 7 060 cases de 5,8 km². Chaque <strong>lentille</strong> (dans la liste à gauche, ou en bas sur téléphone) colore les cases selon un thème : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. La légende donne l'échelle. Survolez ou touchez une case pour lire sa valeur.</p></div>
+    <div class="sec"><h3>3. Voir l'évolution dans le temps</h3><p>Les lentilles « Transition » ont un <strong>curseur d'années</strong>. Cochez « Variation depuis » pour voir ce qui a changé depuis une année de départ.</p></div>
+    <div class="sec"><h3>4. Les actions</h3><p>Les <strong>fanions</strong> marquent les communes qui ont mené une action : les Cités de l'énergie (label officiel) et les actions déclarées par les communes, administrations et associations. Dans la fiche d'une commune, « Rythme avant et après » montre le rythme de l'indicateur pendant les cinq années avant l'action et depuis l'action, rapporté au rythme nécessaire pour atteindre l'engagement.</p></div>
+    <div class="sec"><h3>À garder en tête</h3><p>Les chiffres décrivent une évolution : ils ne disent pas, à eux seuls, quelle part vient d'une action. Le chauffage et les voitures électriques ne sont suivis que depuis 2021 : pour une action plus ancienne, il n'existe pas de période « avant » sur ces indicateurs, et la carte l'indique.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Rythme face aux engagements</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
 }
 function renderImpact() {
   const S = impactState, c = S.c, cc = W.communes, I = IND[S.ind];
   selected = { type: "commune", c }; buildSelPath(); dirty = true;
-  const r = Impact.estimate(ctxFor(S.ind, S.type), c, S.year, S.H);
-  const Y = SR[S.ind].years, lastL = yearLabel(S.ind, Y.length - 1);
-  let verdict;
+  const r = actionPace(c, S.year, S.ind), Y = SR[S.ind].years;
+  let body;
   if (r.status === "ok") {
-    const good = I.dir * r.gap > 0, inside = r.dc >= r.lo && r.dc <= r.hi;
-    const rank = I.dir > 0 ? `Progression plus forte que ${r.above} des ${r.n} communes semblables.` : `Baisse plus forte que ${r.below} des ${r.n} communes semblables.`;
-    verdict = `<div class="verdict ${inside ? "" : good ? "up" : "down"}">
-      <span class="note">Écart avec les communes semblables, ${r.y0} à ${yearLabel(S.ind, r.k1)}</span>
-      <span class="big">${fmtInd(S.ind, r.gap, true)}</span>
-      <p>${esc(cc.n[c])} : ${fmtInd(S.ind, r.dc, true)}. Ses ${r.n} communes semblables : ${fmtInd(S.ind, r.mean, true)} en moyenne, de ${fmtInd(S.ind, r.lo, true)} à ${fmtInd(S.ind, r.hi, true)}.</p>
-      <p>${rank} ${inside ? "La commune reste dans la fourchette de ses communes semblables : l'écart ne se distingue pas des différences habituelles entre communes." : "La commune sort de la fourchette de ses communes semblables."}</p>
-      ${r.fit > 0.5 ? "<p>Les communes de comparaison partaient d'un niveau assez différent : lecture fragile.</p>" : ""}
-      ${r.short ? `<p>Horizon réduit : les données s'arrêtent en ${lastL}.</p>` : ""}</div>`;
+    const pc = (x) => (x === null ? "" : `, soit <b>${pctTxt(x)}</b> du rythme nécessaire`);
+    body = `<div class="verdict">
+      <p>Avant l'action (${Y[r.kB]} à ${Y[r.kA]}) : <b>${fmtRate(S.ind, r.before)}</b>${pc(r.rb)}.</p>
+      <p>Depuis l'action (${Y[r.kA]} à ${yearLabel(S.ind, r.k1)}) : <b>${fmtRate(S.ind, r.after)}</b>${pc(r.ra)}.</p>
+      ${r.met ? "<p>Objectif de l'engagement déjà atteint dans cette commune.</p>" : r.need ? `<p>Rythme nécessaire aujourd'hui : ${fmtRate(S.ind, r.need)} jusqu'en ${r.cr.year}${S.ind === "heat" ? " (sortie du gaz et du mazout, mesurée par la progression du chauffage renouvelable)" : ""}.</p>` : ""}
+      ${r.nb !== null && r.na !== null ? `<p>Suisse sur les mêmes périodes : ${fmtRate(S.ind, r.nb)} avant, ${fmtRate(S.ind, r.na)} depuis.</p>` : ""}
+</div>`;
   } else {
     const t = {
-      nopre: `Pas de période avant : la série « ${I.name} » commence en ${r.first} et l'action date de ${S.year}. Comparer des niveaux après coup ne mesure pas un effet. Choisissez un autre indicateur ou une année plus récente.`,
-      nopost: `Année trop récente : la série s'arrête en ${lastL}.`,
-      few: `Pas assez de communes comparables sans action de ce type sur la période (${r.n} trouvées, 5 nécessaires).`,
+      nopre: `Pas de période avant : la série « ${I.name} » commence en ${r.first} et l'action date de ${S.year}. Choisissez un autre indicateur ou une année plus récente.`,
+      nopost: `Année trop récente : la série s'arrête en ${r.lastL}.`,
       nodata: "Pas de données pour cette commune sur cette période.",
     }[r.status];
-    verdict = `<div class="verdict"><p>${t}</p></div>`;
+    body = `<div class="verdict"><p>${t}</p></div>`;
   }
   const yrs = []; for (let y = 1991; y <= 2026; y++) yrs.push(y);
-  const tags = [S.a ? `<span class="tag">${esc(S.a.title)}</span><span class="tag">${fmtDate(S.a.date)}</span>` : '<span class="tag">Comparaison libre</span>', `<span class="tag link" data-go="commune:${c}">Retour à la commune</span>`];
-  openPanel(head("Avant / après", cc.n[c], tags.join("")) + `<div class="panel-body">
+  const tags = [S.a ? `<span class="tag">${esc(S.a.title)}</span><span class="tag">${fmtDate(S.a.date)}</span>` : '<span class="tag">Année choisie</span>', `<span class="tag link" data-go="commune:${c}">Retour à la commune</span>`];
+  openPanel(head("Rythme avant et après", cc.n[c], tags.join("")) + `<div class="panel-body">
     <div class="seg" role="group" aria-label="Indicateur">${Object.keys(IND).map((k) => `<button data-ind="${k}" aria-pressed="${k === S.ind}">${IND[k].name}</button>`).join("")}</div>
-    <div class="trow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <label class="note">Année de l'action <select id="imp-year" class="sel">${yrs.map((y) => `<option${y === S.year ? " selected" : ""}>${y}</option>`).join("")}</select></label>
-      <div class="seg" role="group" aria-label="Horizon">${[3, 5, 10].map((h) => `<button data-h="${h}" aria-pressed="${h === S.H}">${h} ans</button>`).join("")}</div></div>
+    <label class="note" style="display:flex;gap:6px;align-items:center">Année de l'action <select id="imp-year" class="sel">${yrs.map((y) => `<option${y === S.year ? " selected" : ""}>${y}</option>`).join("")}</select></label>
     <div class="chart">${impactChart(S, r)}</div>
-    ${verdict}
-    ${readHTML()}
-    ${r.status === "ok" ? `<div class="sec"><h3>Communes de comparaison</h3><div class="chips">${r.twins.map((j) => `<span class="tag link" data-go="commune:${j}">${esc(cc.n[j])}</span>`).join("")}</div></div>` : ""}
-    <p class="note">Méthode : la variation de la commune entre l'année qui précède l'action et l'horizon choisi est comparée à celle de ${S.type === "label" ? "communes sans label" : "communes sans action de ce type"} sur toute la période, choisies parmi les plus semblables (taille, densité, altitude, emplois, langue, degré d'urbanisation) puis selon leur niveau et leur tendance avant l'action. C'est un écart avec des communes semblables, pas une preuve que l'action en est la cause.</p>
+    ${body}
+    ${r.status === "ok" && r.cr ? `<p class="note" style="margin:0">Engagement de référence : ${esc(r.cr.engagement)}${srcLink(r.cr.src)}</p>` : ""}
+    <p class="note">Méthode : rythme annuel moyen de l'indicateur entre la fin de l'année qui précède l'action et la dernière donnée, comparé à celui des cinq années précédentes. Ces chiffres décrivent l'évolution ; ils ne disent pas, à eux seuls, quelle part vient de l'action.</p>
   </div>`);
   const p = $("#panel");
-  p.querySelectorAll("[data-ind]").forEach((b) => b.addEventListener("click", () => { S.ind = b.dataset.ind; S.H = IND[S.ind].H; renderImpact(); }));
-  p.querySelectorAll("[data-h]").forEach((b) => b.addEventListener("click", () => { S.H = +b.dataset.h; renderImpact(); }));
+  p.querySelectorAll("[data-ind]").forEach((b) => b.addEventListener("click", () => { S.ind = b.dataset.ind; renderImpact(); }));
   const ys = p.querySelector("#imp-year"); if (ys) ys.addEventListener("change", () => { S.year = +ys.value; renderImpact(); });
   ensureVisible(W.communes.h[c]);
 }
@@ -2194,100 +2153,109 @@ function objHTML(c) {
 }
 let OBJN = { n: 0, ok: 0 };
 
-/* vue Impact */
+/* actions et rythme: pour une commune qui a mené une action, rythme de l'indicateur avant
+   et depuis l'action, rapporté au rythme nécessaire pour atteindre l'engagement. Constat
+   chiffré: pas de comparaison avec d'autres communes, pas de verdict. */
 let impactInd = "pv";
 const impactCache = {};
-function rankScore(ind, r) {
-  const ties = r.n - r.above - r.below;
-  return ((IND[ind].dir > 0 ? r.above : r.below) + 0.5 * ties) / r.n;
+const ACT_CRIT = { pv: "pv", heat: "fos", ecar: "ecar", no2: "no2" }; // indicateur suivi -> critère d'engagement
+const okNum = (v) => v !== null && v !== undefined && Number.isFinite(v);
+function critFor(ind) { return REFS && REFS.engagements ? REFS.engagements.criteria.find((cr) => cr.k === ACT_CRIT[ind]) || null : null; }
+function rateBetween(ind, c, k0, k1) {
+  const a = c < 0 ? natSeries(ind)[k0] : comVal(ind, c, k0), b = c < 0 ? natSeries(ind)[k1] : comVal(ind, c, k1);
+  const dt = tOf(ind, k1) - tOf(ind, k0);
+  return okNum(a) && okNum(b) && dt > 0 ? (b - a) / dt : null;
 }
+// rythme vers l'objectif (positif = se rapproche), avant et depuis l'année de l'action
+function actionPace(c, year, ind) {
+  const Y = SR[ind].years, last = Y.length - 1, dir = BIND.find((x) => x.k === ind).dir;
+  if (year - 1 < Y[0]) return { status: "nopre", first: Y[0] };
+  const kA = Y.indexOf(year - 1);                 // dernière valeur connue avant l'action
+  if (kA < 0 || kA >= last) return { status: "nopost", lastL: yearLabel(ind, last) };
+  const kB = Y.indexOf(Math.max(Y[0], year - 6)); // jusqu'à cinq ans avant
+  if (kB < 0 || kB >= kA) return { status: "nopre", first: Y[0] };
+  const b = rateBetween(ind, c, kB, kA), a = rateBetween(ind, c, kA, last);
+  if (b === null || a === null) return { status: "nodata" };
+  const cr = critFor(ind), m = cr ? engageCrit(cr, "c", c) : null;
+  const need = m && !m.met ? m.need : null;
+  const nb = rateBetween(ind, -1, kB, kA), na = rateBetween(ind, -1, kA, last);
+  return {
+    status: "ok", kB, kA, k1: last, before: dir * b, after: dir * a, need, met: !!(m && m.met), cr, m,
+    rb: need ? (dir * b) / need : null, ra: need ? (dir * a) / need : m && m.met ? 1.25 : null,
+    nb: nb === null ? null : dir * nb, na: na === null ? null : dir * na,
+  };
+}
+// x: rythme orienté vers l'objectif; l'affichage revient au sens réel de l'indicateur (hausse ou baisse)
+function fmtRate(ind, x) {
+  const d = BIND.find((k) => k.k === ind), raw = d.dir * x, a = Math.abs(raw), u = d.unit === "%" ? " point" : " " + d.unit;
+  const num = (d.dec ? fmt1.format(a) : nf(a)) + u + (d.unit === "%" && a >= 2 ? "s" : "");
+  return a < 1e-9 ? "stable" : `${raw > 0 ? "hausse" : "baisse"} de ${num} par an`;
+}
+const indVerb = (ind) => (BIND.find((x) => x.k === ind).dir > 0 ? "hausse" : "baisse");
 function impactMap(ind) {
   const key = ind + "|" + ACTS.length;
   if (impactCache[key]) return impactCache[key];
-  const res = new Map(), ctxs = {};
+  const res = new Map();
   for (const a of allActions()) {
-    const cx_ = ctxs[a.type] || (ctxs[a.type] = ctxFor(ind, a.type));
-    const r = Impact.estimate(cx_, a.c, a.year, IND[ind].H);
-    const score = r.status === "ok" ? rankScore(ind, r) : null;
-    const e = { a, r, score };
+    const r = actionPace(a.c, a.year, ind), e = { a, r };
     const prev = res.get(a.c);
-    if (!prev || (prev.score === null && score !== null) || (score !== null && prev.score !== null && a.year > prev.a.year)) res.set(a.c, e);
+    if (!prev || (prev.r.status !== "ok" && r.status === "ok") || (r.status === "ok" && prev.r.status === "ok" && a.year > prev.a.year)) res.set(a.c, e);
   }
-  // placebo: pour chaque commune mesurée, une commune semblable sans action, même année d'action fictive
-  const acted = new Set(allActions().map((a) => a.c));
-  const pctx = ctxFor(ind, "__placebo__");
-  let seed = 11; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const S1 = [], S2 = [];
-  for (const e of res.values()) {
-    if (e.score === null) continue;
-    S1.push(e.score);
-    const cand = SR.twins.i[e.a.c].filter((j) => !acted.has(j) && W.communes.pop[j] > 0);
-    if (!cand.length) continue;
-    const j = cand[Math.floor(rand() * Math.min(cand.length, 15))];
-    const r = Impact.estimate(pctx, j, e.a.year, IND[ind].H);
-    if (r.status === "ok") S2.push(rankScore(ind, r));
-  }
-  const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0.5);
-  const vr = (a) => { if (a.length < 2) return 0; const mu = mean(a); return a.reduce((x, y) => x + (y - mu) ** 2, 0) / (a.length - 1) / a.length; };
-  const m1 = mean(S1), m2 = mean(S2), se = Math.sqrt(vr(S1) + vr(S2));
-  return (impactCache[key] = { res, n: S1.length, pn: S2.length, m1, m2, z: se > 0 ? (m1 - m2) / se : 0, total: res.size });
+  const ok = [...res.values()].filter((e) => e.r.status === "ok" && e.r.ra !== null && e.r.rb !== null);
+  const med = (arr) => { if (!arr.length) return null; const s = arr.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+  // la Suisse entière sur les mêmes périodes, rapportée au rythme nécessaire national
+  const crN = critFor(ind), chM = crN ? engageCrit(crN, "ch", 0) : null, needCH = chM && !chM.met ? chM.need : null;
+  const natOk = needCH ? ok.filter((e) => e.r.nb !== null && e.r.na !== null) : [];
+  return (impactCache[key] = {
+    res, total: res.size, n: ok.length,
+    medB: med(ok.map((e) => e.r.rb)), medA: med(ok.map((e) => e.r.ra)),
+    natB: natOk.length ? med(natOk.map((e) => e.r.nb / needCH)) : null, natA: natOk.length ? med(natOk.map((e) => e.r.na / needCH)) : null,
+    up: ok.filter((e) => e.r.after > e.r.before).length, down: ok.filter((e) => e.r.after < e.r.before).length,
+  });
 }
-const sur10 = (x) => fmt1.format(10 * x).replace(/,0$/, "") + " sur 10";
-function impactVerdict(M) {
-  if (M.n < 10 || M.pn < 10) return { cls: "no", txt: "Pas assez de communes mesurables" };
-  if (M.z > 3) return { cls: "ok", txt: "Effet positif net" };
-  if (M.z > 2) return { cls: "ok", txt: "Léger avantage, à confirmer" };
-  if (M.z < -2) return { cls: "no", txt: "Moins bien que sans action" };
-  return { cls: "no", txt: "Effet non démontré" };
+function actionCol(e) {
+  if (!e) return null;
+  if (e.r.status !== "ok" || e.r.ra === null) return "#56616a";
+  return PACE_BINS[binOf(e.r.ra)].col;
 }
 function renderImpactLegend(el) {
-  const M = impactMap(impactInd), I = IND[impactInd], V = impactVerdict(M);
+  const M = impactMap(impactInd), I = IND[impactInd];
   el.classList.add("explain");
-  el.innerHTML = `<h3>Les actions écologiques ont-elles un effet ?</h3>
+  el.innerHTML = `<h3>Actions et rythme</h3>
     <div class="seg" role="group" aria-label="Indicateur mesuré">${Object.keys(IND).map((k) => `<button data-iind="${k}" aria-pressed="${k === impactInd}">${IND[k].name}</button>`).join("")}</div>
-    <p class="lead">Chaque commune colorée a mené une action. On compare son évolution (${I.name.toLowerCase()}) à celle de dix communes semblables qui n'ont rien fait.</p>
-    <div class="keys">
-      <span><i style="background:${DIV[5]}"></i>Progression plus forte que ses communes semblables</span>
-      <span><i style="background:${DIV[2]}"></i>Comme elles</span>
-      <span><i style="background:${DIV[0]}"></i>Progression plus faible qu'elles</span>
-      <span><i style="background:#56616a"></i>Action trop ancienne ou trop récente pour être mesurée</span>
-      <span><i style="background:#232d32;border:1px solid var(--rule)"></i>Aucune action connue</span>
-    </div>
-    <p class="lead" style="margin:0 0 6px">En moyenne, une commune qui a agi a progressé davantage que <strong>${sur10(M.m1)}</strong> de ses communes semblables. Une commune qui n'a rien fait : <strong>${sur10(M.m2)}</strong>. Sans aucun effet, on attendrait 5 sur 10.</p>
-    <span class="pill ${V.cls}">${V.txt}</span>
-    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-guide">Comment lire la carte</button><button class="btn small" id="lg-over">Voir le résultat</button></div>`;
+    <p class="lead">Communes ayant mené une action : rythme de l'indicateur (${I.name.toLowerCase()}) depuis l'action, en pourcentage du rythme nécessaire pour atteindre l'engagement.</p>
+    <div class="keys">${PACE_BINS.map((b) => `<span><i style="background:${b.col}"></i>${b.lab}</span>`).join("")}
+      <span><i style="background:#56616a"></i>Action trop ancienne ou trop récente pour cet indicateur</span>
+      <span><i style="background:#232d32;border:1px solid var(--rule)"></i>Aucune action enregistrée</span></div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-over">Vue d'ensemble</button></div>`;
   el.querySelectorAll("[data-iind]").forEach((b) => b.addEventListener("click", () => { impactInd = b.dataset.iind; buildFills(); renderLegend(); dirty = true; if (!$("#panel").hidden && $("#panel").dataset.view === "impact") showImpactOverview(); }));
-  const g = el.querySelector("#lg-guide"); if (g) g.addEventListener("click", showGuide);
   const o = el.querySelector("#lg-over"); if (o) o.addEventListener("click", showImpactOverview);
 }
 function impactTip(c) {
   if (c < 0) return "";
   const e = impactMap(impactInd).res.get(c), I = IND[impactInd];
-  if (!e) return "Aucune action connue dans cette commune.";
-  if (e.score === null) return `${e.a.title} (${e.a.year}) : pas mesurable sur ${I.name.toLowerCase()}.`;
-  return `${e.a.title} (${e.a.year}) : a progressé davantage que ${Math.round(e.score * e.r.n)} communes semblables sur ${e.r.n}. Cliquez pour le détail.`;
+  if (!e) return "Aucune action enregistrée dans cette commune.";
+  const r = e.r;
+  if (r.status !== "ok") return `${e.a.title} (${e.a.year}) : pas de période avant et après mesurable pour ${I.name.toLowerCase()}.`;
+  if (r.ra === null) return `${e.a.title} (${e.a.year}) : avant ${fmtRate(impactInd, r.before)}, depuis ${fmtRate(impactInd, r.after)}.`;
+  return `${e.a.title} (${e.a.year}) : avant l'action ${pctTxt(r.rb)} du rythme nécessaire, depuis ${pctTxt(r.ra)}. Cliquez pour le détail.`;
 }
 function showImpactOverview() {
   selected = null; selPath = null; dirty = true;
-  const M = impactMap(impactInd), I = IND[impactInd], V = impactVerdict(M), cc = W.communes;
-  const list = [...M.res.values()].filter((e) => e.score !== null);
-  const best = list.slice().sort((a, b) => I.dir * (b.r.gap - a.r.gap)).slice(0, 5);
-  const bar = (label, v, col) => `<div class="cbar"><span>${label}</span><span class="tr2"><i style="width:${Math.round(100 * v)}%;background:${col}"></i><span class="half"></span></span><b>${fmt1.format(10 * v)}</b></div>`;
-  openPanel(head("Vue Impact", "Les actions ont-elles un effet ?", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
-    <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">Pour chaque commune qui a mené une action, la carte compare son évolution, avant et après l'action, à celle de dix communes semblables qui n'ont rien fait. On compte combien de ces dix communes elle a dépassées. Sans aucun effet, une commune en dépasse en moyenne 5 sur 10.</p>
-    <div class="bigstats">
-      <div class="bigstat act"><b>${sur10(M.m1)}</b><span>communes semblables dépassées, en moyenne, par les ${M.n} communes qui ont agi</span></div>
-      <div class="bigstat"><b>${sur10(M.m2)}</b><span>pour des communes qui n'ont rien fait (test placebo)</span></div>
+  const M = impactMap(impactInd), I = IND[impactInd], cr = critFor(impactInd), ch = cr ? engageCrit(cr, "ch", 0) : null;
+  openPanel(head("Actions et rythme", "Rythme avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
+    <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">Pour chaque commune qui a mené une action (label Cité de l'énergie ou action déclarée), on mesure le rythme de l'indicateur pendant les cinq années qui précèdent l'action, puis depuis l'action, et on le rapporte au rythme nécessaire pour atteindre l'engagement correspondant.</p>
+    ${M.n ? `<div class="bigstats">
+      <div class="bigstat"><b>${pctTxt(M.medB)}</b><span>rythme médian avant l'action, en % du rythme nécessaire</span></div>
+      <div class="bigstat"><b>${pctTxt(M.medA)}</b><span>rythme médian depuis l'action</span></div>
     </div>
-    <div class="compare">${bar("Ont agi", M.m1, "#5a9e78")}${bar("Rien fait", M.m2, "#9fb0b0")}</div>
-    <div><span class="pill ${V.cls}">${V.txt}</span></div>
-    <p class="note" style="margin:0">Le trait blanc marque 5 sur 10, ce qu'on attend du simple hasard. ${M.z > 2 ? "Les communes qui ont agi progressent un peu plus que celles qui n'ont rien fait, et cet écart dépasse ce que le hasard produit d'habitude." : "Les deux résultats sont proches : sur cet indicateur, on ne voit pas de différence nette entre les communes qui ont agi et les autres. Cela ne prouve pas que les actions sont inutiles : leurs effets peuvent porter sur d'autres domaines ou demander plus de temps."}</p>
-    ${best.length ? `<div class="sec"><h3>Les plus grands écarts positifs</h3><div class="rank">${best.map((e) => `<button data-imp="${e.a.c}"><span>${esc(cc.n[e.a.c])}</span><span>${fmtInd(impactInd, e.r.gap, true)}</span></button>`).join("")}</div></div>` : ""}
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-guide>Comment lire la carte</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
+    ${M.natB !== null ? `<p class="note" style="margin:0">Suisse entière sur les mêmes périodes : <b>${pctTxt(M.natB)}</b> avant, <b>${pctTxt(M.natA)}</b> depuis (médianes, en % du rythme nécessaire à l'échelle suisse).</p>` : ""}
+    <p class="note" style="margin:0">${nf(M.n)} communes mesurables sur cet indicateur. Le rythme a augmenté après l'action dans ${nf(M.up)} communes et diminué dans ${nf(M.down)}.</p>` : `<p class="note">Aucune action mesurable sur cet indicateur : ses données ne couvrent pas d'années avant et après les actions enregistrées.</p>`}
+    ${cr ? `<p class="note" style="margin:0">Engagement de référence : ${esc(cr.engagement)}${srcLink(cr.src)}</p>` : ""}
+    <p class="note" style="margin:0">Ces chiffres décrivent l'évolution avant et après chaque action. Ils ne disent pas, à eux seuls, quelle part de cette évolution vient de l'action.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-engov>Rythme face aux engagements</button><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
   </div>`);
-  const p = $("#panel");
-  p.dataset.view = "impact";
-  p.querySelectorAll("[data-imp]").forEach((b) => b.addEventListener("click", () => { const e = M.res.get(+b.dataset.imp); if (e) { openImpact(e.a.c, e.a); impactState.ind = impactInd; impactState.H = IND[impactInd].H; renderImpact(); } }));
+  $("#panel").dataset.view = "impact";
 }
 
 /* bilan national d'un type d'action */
@@ -2296,41 +2264,26 @@ function computeBilan(type) {
   if (!bilanCache[key]) {
     const acts = new Map();
     for (const a of allActions()) if (a.type === type) { const y = acts.get(a.c); if (y === undefined || a.year < y) acts.set(a.c, a.year); }
-    const list = [...acts].map(([c, year]) => ({ c, year }));
     const rows = {};
+    const med = (arr) => { if (!arr.length) return null; const s = arr.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
     for (const ind of Object.keys(IND)) {
-      const cx_ = ctxFor(ind, type);
-      const pool = []; for (let j = 0; j < W.communes.n.length; j++) if (cx_.treatedYear(j) === null && W.communes.pop[j] > 0) pool.push(j);
-      rows[ind] = Impact.program(cx_, list, IND[ind].H, pool);
+      const ok = [...acts].map(([c, y]) => actionPace(c, y, ind)).filter((r) => r.status === "ok" && r.rb !== null && r.ra !== null);
+      rows[ind] = { n: ok.length, total: acts.size, b: med(ok.map((r) => r.rb)), a: med(ok.map((r) => r.ra)) };
     }
-    bilanCache[key] = { rows, n: list.length };
+    bilanCache[key] = { rows, n: acts.size };
   }
   return bilanCache[key];
-}
-function placeboVerdict(r) {
-  const sd = Math.sqrt((r.se || 0) ** 2 + (r.placeboSe || 0) ** 2);
-  return Math.abs(r.mean - r.placebo) > 2 * sd;
 }
 function bilanHTML() {
   const types = ["label"].concat([...new Set(ACTS.map((a) => a.type))].filter((t) => t !== "label"));
   if (!types.includes(bilanType)) bilanType = "label";
   const B = computeBilan(bilanType);
-  const ci = (m, s, ind) => (m === null ? "n. d." : `${fmtInd(ind, m, true)}${s ? ` ± ${IND[ind].dec ? fmt1.format(2 * s) : nf(2 * s)}` : ""}`);
-  const trs = Object.keys(IND).map((ind) => { const r = B.rows[ind]; return `<div class="tr"><span>${IND[ind].name}, ${IND[ind].H} ans</span><span>${r.n} / ${r.total}</span><span>${ci(r.mean, r.se, ind)}</span><span>${ci(r.placebo, r.placeboSe, ind)}</span></div>`; }).join("");
-  const pv = B.rows.pv;
-  let lead = "";
-  if (pv.n) {
-    const diff = pv.mean - pv.placebo, sd = Math.sqrt((pv.se || 0) ** 2 + (pv.placeboSe || 0) ** 2);
-    const sig = Math.abs(diff) > 2 * sd;
-    lead = `<p class="note" style="margin:0 0 8px">Solaire : ${pv.n} communes mesurables. Elles ont gagné en moyenne ${fmtInd("pv", Math.abs(pv.mean), false)} de ${pv.mean >= 0 ? "plus" : "moins"} que leurs communes semblables dans les ${IND.pv.H} ans suivant ${bilanType === "label" ? "le label" : "l'action"}. Le même calcul sur des communes sans ${bilanType === "label" ? "label" : "action"}, à des dates tirées au sort, donne ${fmtInd("pv", pv.placebo, true)}. Le verdict, qui compte combien de communes semblables chaque commune dépasse, se trouve dans la vue Impact.</p>`;
-  }
-  return `<div class="sec"><h3>Mesurer l'impact des actions</h3>
+  const pc = (x) => (x === null ? "n. d." : pctTxt(x));
+  const trs = Object.keys(IND).map((ind) => { const r = B.rows[ind]; return `<div class="tr"><span>${IND[ind].name}</span><span>${r.n} / ${r.total}</span><span>${pc(r.b)}</span><span>${pc(r.a)}</span></div>`; }).join("");
+  return `<div class="sec"><h3>Actions et rythme</h3>
     <label class="note" style="display:flex;gap:6px;align-items:center;margin-bottom:8px">Type d'action <select id="bilan-type" class="sel">${types.map((t) => `<option value="${t}"${t === bilanType ? " selected" : ""}>${esc(AT[t] ? AT[t].n : t)}</option>`).join("")}</select></label>
-    ${lead}
-    <div class="table"><div class="tr th"><span>Indicateur</span><span>Mesurées</span><span>Écart moyen</span><span>Placebo</span></div>${trs}</div>
-    <p class="note" style="margin-top:8px"><strong>Placebo</strong> : le même calcul refait sur des communes qui n'ont mené aucune action, avec des dates tirées au sort. Comme elles n'ont rien fait, il devrait donner un écart proche de zéro. Si l'écart moyen des vraies actions ne s'en distingue pas, on ne peut pas conclure à un effet.</p>
-    <button class="btn small" data-guide style="margin-top:6px">Comprendre la mesure et le test placebo</button>
-    <p class="note" style="margin-top:8px">Ces indicateurs ne couvrent qu'une partie de ce que vise une action : un écart nul sur le solaire ne dit rien des autres effets d'un label ou d'un programme. « Mesurées » : actions ayant une période avant et assez de communes de comparaison. Le chauffage et les voitures électriques ne sont suivis que depuis 2021 : seules les actions récentes y sont mesurables. Les marges valent deux erreurs types.</p></div>`;
+    <div class="table"><div class="tr th"><span>Indicateur</span><span>Mesurables</span><span>Avant</span><span>Depuis</span></div>${trs}</div>
+    <p class="note" style="margin-top:8px">Rythme médian de l'indicateur pendant les cinq années avant l'action, puis depuis l'action, en pourcentage du rythme nécessaire pour atteindre l'engagement. « Mesurables » : communes dont les données couvrent une période avant et après l'action. Le chauffage et les voitures électriques ne sont suivis que depuis 2021.</p></div>`;
 }
 
 /* ---------- démarrage ---------- */
