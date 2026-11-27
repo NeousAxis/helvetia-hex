@@ -1,17 +1,20 @@
 # Helvetia Hex
 
-L'objectif de cette carte de la Suisse réelle en 7 060 cases hexagonales, construite à partir des données ouvertes fédérales, est de montrer l'impact des actions durables sur l'ensemble du territoire. Vous y trouverez : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air. Communes, administrations et associations y déclarent leurs actions écologiques, et la carte mesure leur effet en comparant chaque commune à des communes semblables qui n'ont pas agi, avec un test placebo.
+L'objectif de cette carte de la Suisse réelle en 7 060 cases hexagonales, construite à partir des données ouvertes fédérales, est de montrer l'impact des actions durables sur l'ensemble du territoire. Vous y trouverez : terrain, population, emplois, solaire, chauffage, voitures électriques, qualité de l'air, usage du sol. Chaque commune, chaque canton et la Suisse y sont mesurés face aux engagements climatiques inscrits dans la loi (Accord de Paris, loi sur le climat, loi sur l'énergie) : rythme actuel comparé au rythme nécessaire. Communes, administrations et associations y déclarent leurs actions et leurs données, et la carte montre le progrès de chaque commune avant et depuis ses actions.
 
 Carte en ligne : https://regenereplus.ch/carte/ (un outil de [Régénère Plus](https://regenereplus.ch)).
 
-*English: measure the real impact of ecological actions carried out by Swiss public administrations, by comparing each municipality with similar ones that did not act, from federal open data. Licence AGPL-3.0.*
+*English: every Swiss municipality, every canton and Switzerland measured against the climate commitments written into law (current pace compared with the pace required), with the actions and data declared by public administrations, from federal open data. Licence AGPL-3.0.*
 
 ## Ce que fait la carte
 
 - **Lentilles** : terrain, cantons, altitude, densité, population étrangère, 65 ans et plus, formation tertiaire, langues, degré d'urbanisation, emplois, secteur dominant, forêt, agriculture, surfaces bâties, votations fédérales.
-- **Transition** : solaire installé par habitant depuis 2000, chauffage renouvelable et voitures électriques depuis 2021, dioxyde d'azote depuis 1990, chauffage fossile et CO₂ des bâtiments. Un curseur rejoue chaque année et affiche la variation depuis une année de départ.
+- **Transition** : solaire installé par habitant depuis 2000, chauffage renouvelable depuis 2021, voitures électriques depuis 2010, dioxyde d'azote depuis 1990, chauffage fossile et CO₂ des bâtiments. Un curseur rejoue chaque année et affiche la variation depuis une année de départ.
 - **Registre des actions** : les 465 Cités de l'énergie et leur date de label, plus les actions déclarées par les communes, administrations et associations (formulaire public, confirmation par e-mail, retrait par le déclarant).
-- **Mesure avant / après** : pour une action, la variation de la commune est comparée à celle de dix communes semblables qui n'ont pas mené ce type d'action, choisies selon la taille, la densité, l'altitude, les emplois, la langue, le degré d'urbanisation, puis le niveau et la tendance avant l'action. Un test placebo refait le calcul sur des communes sans action à des dates tirées au sort. Le résultat est un écart avec des communes semblables, pas une preuve de causalité.
+- **Niveau d'engagements durable** : pour chaque commune, chaque canton et la Suisse, le rythme actuel de chaque critère (solaire, sortie du gaz et du mazout, voitures électriques, dioxyde d'azote) divisé par le rythme nécessaire pour atteindre l'objectif à la date fixée par la loi, et l'année d'atteinte si ce rythme se maintient. Mêmes critères pour l'Europe et le monde quand les données existent, avec les 9 limites planétaires et les ODD.
+- **Actions et progression** : pour une commune qui a mené une action, le rythme de l'indicateur pendant les cinq années avant l'action, puis depuis l'action, rapporté au rythme nécessaire, avec la Suisse entière sur les mêmes années. Ces chiffres décrivent une évolution ; ils ne disent pas, à eux seuls, quelle part vient de l'action.
+- **Usage du sol** : surfaces bâties par habitant entre les deux derniers relevés de la statistique de la superficie, en constat séparé.
+- **Données déclarées** : les administrations publient leurs propres chiffres (chauffage, voitures électriques, solaire), affichés à côté des données fédérales, avec vérification des adresses e-mail et contrôle de plausibilité.
 
 ## Organisation du dépôt
 
