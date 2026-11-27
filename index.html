@@ -2396,7 +2396,7 @@ function impactTip(c) {
 function showImpactOverview() {
   selected = null; selPath = null; dirty = true;
   const M = impactMap(impactInd), I = IND[impactInd], cr = critFor(impactInd), ch = cr ? engageCrit(cr, "ch", 0) : null;
-  openPanel(head("Actions et progression", "Rythme avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
+  openPanel(head("Actions et progression", "Progrès avant et depuis les actions", `<span class="tag">${I.name}</span><span class="tag">${M.total} communes avec une action</span>`) + `<div class="panel-body">
     ${simpleHowHTML()}
     ${M.n ? `<div class="bigstats">
       <div class="bigstat"><b>${pctTxt(M.medB)}</b><span>rythme médian avant l'action, en % du rythme nécessaire</span></div>
