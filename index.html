@@ -203,6 +203,25 @@ button { font: inherit; color: inherit; }
 .rank button:hover { border-color: var(--brass); }
 .rank button span:last-child { font-variant-numeric: tabular-nums; color: var(--mute); }
 .bul { display: grid; gap: 10px; }
+.eng-big { display: flex; align-items: center; gap: 12px; background: var(--slate-2); border-radius: 6px; padding: 12px; }
+.eng-big .nt { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eng-big .nt small { font-size: 15px; color: var(--mute); font-weight: 600; }
+.eng-big p { margin: 0; font-size: 13px; line-height: 1.45; }
+.band { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 11.5px; font-weight: 700; color: #111; white-space: nowrap; }
+.eng-crit { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--rule); }
+.eng-crit h4 { margin: 0; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.eng-crit p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--mute); }
+.eng-crit p b { color: var(--paper); }
+.eng-lv { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; font-size: 12px; align-items: center; }
+.eng-lv span:nth-child(3n+2) { font-variant-numeric: tabular-nums; text-align: right; color: var(--paper); }
+.eng-lv .me { color: var(--brass); font-weight: 600; }
+.eng-scale { display: grid; gap: 4px; margin: 6px 0; }
+.eng-scale span { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.eng-scale i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+.eng-dist { display: flex; height: 14px; border-radius: 4px; overflow: hidden; margin: 6px 0 2px; }
+.eng-dist i { display: block; height: 100%; }
+.eng-pb { display: grid; gap: 4px; font-size: 12px; line-height: 1.45; }
+.eng-pb div { display: grid; grid-template-columns: 18px 1fr; gap: 6px; align-items: start; }
 .bul-head { background: var(--slate-2); border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
 .bul-head b { color: var(--paper); }
 .bul-ind { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--rule); }
@@ -455,8 +474,9 @@ const commVal = (fn) => (i) => { const c = cm[i]; return c < 0 ? null : fn(c); }
 const C = () => W.communes;
 
 const LENSES = [
-  { group: "Impact", items: [
-    { id: "impact", name: "Impact des actions", sw: "#5a9e78", kind: "impact", title: "Les actions écologiques ont-elles un effet ?", desc: "" },
+  { group: "Engagements", items: [
+    { id: "engage", name: "Tient-elle ses engagements ?", sw: "#5a9e78", kind: "engage", title: "Tient-elle ses engagements ?", desc: "" },
+    { id: "impact", name: "Effet des actions déclarées", sw: "#9fb0b0", kind: "impact", title: "Les actions écologiques ont-elles un effet ?", desc: "" },
   ]},
   { group: "Carte", items: [
     { id: "terrain", name: "Terrain", sw: "#7ea653", title: "Terrain", desc: "Couverture du sol dominante par case (statistique de la superficie, relevés 2013 à 2024).", kind: "terrain" },
@@ -510,6 +530,12 @@ function voteLens(l) {
 function lensColor(l, i) {
   const h = W.hexes;
   if (terr[i] === 0 && l.id !== "relief") return shadeHex(TCOL[0], 0);
+  if (l.kind === "engage") {
+    const c = cm[i];
+    const g = c >= 0 ? engageCommune(c) : null;
+    if (!g || g.n < 2) return shadeHex("#2b343a", shade[i] * 0.05);
+    return shadeHex(BAND[g.band].col, shade[i] * 0.04);
+  }
   if (l.kind === "impact") {
     const c = cm[i];
     const e = c >= 0 ? impactMap(impactInd).res.get(c) : null;
@@ -1095,6 +1121,7 @@ function openPanel(html) {
     const [t, v] = b.dataset.go.split(":");
     if (t === "canton") selectCanton(+v, true); else if (t === "commune") selectCommune(+v, true); else if (t === "nation") showNation();
   }));
+  p.querySelectorAll("[data-engov]").forEach((b) => b.addEventListener("click", showEngageOverview));
   wireV2(p);
   const cl = p.querySelector(".close");
   if (cl) cl.addEventListener("click", closePanel);
@@ -1249,6 +1276,7 @@ const SOURCES = `<ul>
 function renderLegend() {
   const l = LENS[lens], el = $("#legend");
   let body = "";
+  if (l.kind === "engage") { renderEngageLegend(el); return; }
   if (l.kind === "impact") { renderImpactLegend(el); return; }
   el.classList.remove("explain");
   if (l.kind === "series" || l.kind === "snap") { renderSeriesLegend(l, el); return; }
@@ -1375,7 +1403,7 @@ function setupInput() {
   $("#zin").addEventListener("click", () => flyTo(zoomTarget(1.8), 250));
   $("#zout").addEventListener("click", () => flyTo(zoomTarget(1 / 1.8), 250));
   $("#zfit").addEventListener("click", () => flyTo(fitTarget(bounds())));
-  $("#help").addEventListener("click", () => { if (SR) showGuide(); else showNation(); });
+  $("#help").addEventListener("click", () => { if (SR && REFS && REFS.engagements) showEngageOverview(); else if (SR) showGuide(); else showNation(); });
   const q = $("#q");
   q.addEventListener("input", () => runSearch(q.value));
   q.addEventListener("focus", () => { if (q.value) runSearch(q.value); });
@@ -1405,7 +1433,8 @@ function hover(x, y) {
   if (i < 0) { hideTip(); return; }
   const l = LENS[lens], h = W.hexes, c = cm[i];
   let val = "";
-  if (l.kind === "impact") val = impactTip(cm[i]);
+  if (l.kind === "engage") val = engageTip(cm[i]);
+  else if (l.kind === "impact") val = impactTip(cm[i]);
   else if (l.kind === "series" || l.kind === "snap") { const v = seriesVal(l, i); val = v === null ? "pas de données" : seriesFmt(l, v); }
   else if (l.kind === "ramp") { const v = l.val(i); val = v === null || v === undefined ? "pas de données" : l.fmt(v); }
   else if (l.kind === "cat") { const v = l.val(i); val = v ? l.cats[v][0] : "pas de données"; }
@@ -1885,6 +1914,141 @@ function renderImpact() {
   ensureVisible(W.communes.h[c]);
 }
 
+/* engagements: vitesse observée face à la vitesse exigée */
+const BAND = {
+  depasse: { n: "Dépasse ses engagements", s: "Dépasse", col: "#2f6f52" },
+  tient: { n: "Tient ses engagements", s: "Tient", col: "#5a9e78" },
+  retard: { n: "En retard", s: "En retard", col: "#e2c58f" },
+  attente: { n: "Attentisme", s: "Attentisme", col: "#d8885f" },
+  recule: { n: "Recule", s: "Recule", col: "#b5523a" },
+};
+const BAND_ORDER = ["depasse", "tient", "retard", "attente", "recule"];
+function bandOf(r) { return r >= 1.25 ? "depasse" : r >= 1 ? "tient" : r >= 0.5 ? "retard" : r > 0 ? "attente" : "recule"; }
+function bandChip(b) { return `<span class="band" style="background:${BAND[b].col}${b === "depasse" || b === "recule" ? ";color:#fff" : ""}">${BAND[b].s}</span>`; }
+const noteOf = (r) => 10 * clamp(r, 0, 1);
+const fmtNote = (x) => fmt1.format(Math.floor(x * 10 + 1e-9) / 10).replace(/,0$/, ""); // arrondi vers le bas: 4,99 ne s'affiche jamais 5
+// mesure d'un critère pour une commune (sc "c"), un canton ("k") ou la Suisse ("ch")
+function engageCrit(cr, sc, c) {
+  const S = bStats(cr.k), cc = W.communes;
+  const pick = (St) => (sc === "c" ? St.vals[c] : sc === "k" ? St.kt[cc.kt[c]] : St.ch);
+  const v = pick(S); if (v === null || v === undefined || !Number.isFinite(v)) return null;
+  const better = BIND.find((x) => x.k === cr.k).dir;
+  if (better * (v - cr.target) >= 0) return { v, met: true, ratio: 2, band: "depasse", note: 10, need: 0, pace: 0, proj: v };
+  const left = cr.year - tNow(cr.k); if (left <= 0) return null;
+  const pk = cr.proxy || cr.k, P = bStats(pk);
+  const now = pick(P), past = sc === "c" ? P.pvals[c] : sc === "k" ? P.ktPast[cc.kt[c]] : P.chPast;
+  if (now === null || now === undefined || past === null || past === undefined) return null;
+  const rate = (now - past) / (tNow(pk) - tPast(pk));
+  const pace = cr.proxy ? rate : better * rate;       // vers l'objectif, par an
+  const need = Math.abs(cr.target - v) / left;
+  const ratio = pace / need;
+  const proj = v + better * pace * left;
+  return { v, met: false, ratio, band: bandOf(ratio), note: noteOf(ratio), need, pace, proj: better > 0 ? Math.min(cr.target, proj) : Math.max(cr.target, proj), left };
+}
+// mesure d'un critère en Europe ou dans le monde: deux points datés tirés des références
+function engageExt(cr, lv) {
+  const d = REFS.engagements.levels && REFS.engagements.levels[lv] && REFS.engagements.levels[lv][cr.k];
+  if (!d) return null;
+  const better = BIND.find((x) => x.k === cr.k).dir, v = d.now, target = d.target !== undefined ? d.target : cr.target, year = d.year || cr.year;
+  if (better * (v - target) >= 0) return { v, met: true, ratio: 2, band: "depasse", note: 10, d };
+  const left = year - d.nowYear; if (left <= 0) return null;
+  const pace = better * (d.now - d.past) / (d.nowYear - d.pastYear), need = Math.abs(target - v) / left, ratio = pace / need;
+  return { v, met: false, ratio, band: bandOf(ratio), note: noteOf(ratio), need, pace, d, target, year };
+}
+function engageAgg(list) {
+  const ok = list.filter(Boolean);
+  if (!ok.length) return null;
+  // moyenne des rapports (bornés), la note et la catégorie en découlent: elles restent toujours cohérentes
+  const r = ok.reduce((a, x) => a + clamp(x.ratio, -0.5, 1.25), 0) / ok.length;
+  return { n: ok.length, ratio: r, band: bandOf(r), note: noteOf(r) };
+}
+const ENG_CACHE = new Map();
+function engageCommune(c) {
+  if (!REFS || !REFS.engagements) return null;
+  if (ENG_CACHE.has(c)) return ENG_CACHE.get(c);
+  const g = engageAgg(REFS.engagements.criteria.map((cr) => engageCrit(cr, "c", c)));
+  ENG_CACHE.set(c, g); return g;
+}
+function engageLevel(sc, c) { return engageAgg(REFS.engagements.criteria.map((cr) => (sc === "eu" || sc === "world" ? engageExt(cr, sc) : engageCrit(cr, sc, c)))); }
+function engageTip(c) {
+  if (c < 0) return "";
+  const g = engageCommune(c);
+  if (!g || g.n < 2) return "Pas assez de données pour noter cette commune.";
+  return `${fmtNote(g.note)}/10, ${BAND[g.band].n.toLowerCase()} (${g.n} critères). Cliquez pour le détail.`;
+}
+function srcLink(u) { return /^https:\/\//.test(u || "") ? ` <a href="${esc(u)}" target="_blank" rel="noopener">source</a>` : ""; }
+function renderEngageLegend(el) {
+  el.classList.add("explain");
+  const E = REFS.engagements;
+  el.innerHTML = `<h3>Tient-elle ses engagements ?</h3>
+    <p class="lead">La Suisse s'est engagée, avec l'Accord de Paris, à réduire ses émissions. Chaque commune est notée sur 10 selon la vitesse à laquelle elle avance, comparée à la vitesse nécessaire pour tenir ces engagements.</p>
+    <div class="keys">${BAND_ORDER.map((b) => `<span><i style="background:${BAND[b].col}"></i>${BAND[b].n}</span>`).join("")}<span><i style="background:#2b343a;border:1px solid var(--rule)"></i>Pas assez de données</span></div>
+    <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="lg-eng">Voir la Suisse, l'Europe et le monde</button></div>`;
+  const b = el.querySelector("#lg-eng"); if (b) b.addEventListener("click", showEngageOverview);
+}
+function scaleHTML() {
+  return `<div class="eng-scale">${BAND_ORDER.map((b) => `<span><i style="background:${BAND[b].col}"></i><span><b>${BAND[b].n}</b> : ${({ depasse: "avance au moins un quart plus vite que nécessaire, ou objectif déjà atteint", tient: "avance assez vite pour atteindre l'objectif à temps", retard: "avance, mais pas assez vite (entre la moitié et la totalité de la vitesse nécessaire)", attente: "avance moins de la moitié de la vitesse nécessaire : on laisse traîner", recule: "s'éloigne de l'objectif" })[b]}</span></span>`).join("")}</div>`;
+}
+function critLabel(cr) { return `<b>${esc(cr.name)}</b>`; }
+function critNeedTxt(cr, m) {
+  const d = BIND.find((x) => x.k === cr.k), u = d.unit === "%" ? " point" : " " + d.unit, pl = (x) => (d.unit === "%" && Math.abs(x) >= 2 ? "s" : ""), num = (x) => (d.dec ? fmt1.format(x) : nf(x));
+  if (m.met) return `Objectif déjà atteint : ${fmtB(cr.k, m.v)}.`;
+  return `Aujourd'hui ${fmtB(cr.k, m.v)}. Il faut avancer de <b>${num(m.need)}${u}${pl(m.need)} par an</b> d'ici ${cr.year} ; rythme actuel : <b>${num(m.pace)}${u}${pl(m.pace)} par an</b>${m.proj !== undefined ? `. À ce rythme : ${fmtB(cr.k, m.proj)} en ${cr.year}` : ""}.`;
+}
+function engageBlockHTML(c) {
+  if (!REFS || !REFS.engagements) return "";
+  const E = REFS.engagements, cc = W.communes, K = W.cantons[cc.kt[c]], g = engageCommune(c);
+  const kg = engageLevel("k", c), chg = engageLevel("ch", c), eug = engageLevel("eu"), wg = engageLevel("world");
+  const lvRow = (lab, m, me) => `<span class="${me ? "me" : ""}">${esc(lab)}${m && m.n && m.n < E.criteria.length ? ` <small style="color:var(--mute)">(${m.n} critère${m.n > 1 ? "s" : ""})</small>` : ""}</span><span>${m ? fmtNote(m.note) + "/10" : "n. d."}</span><span>${m ? bandChip(m.band) : ""}</span>`;
+  const crits = E.criteria.map((cr) => {
+    const m = engageCrit(cr, "c", c);
+    const rows = [[cc.n[c], m, true], [K.n, engageCrit(cr, "k", c)], ["Suisse", engageCrit(cr, "ch", c)], ["Europe", engageExt(cr, "eu")], ["Monde", engageExt(cr, "world")]];
+    return `<div class="eng-crit"><h4><span>${esc(cr.name)}</span>${m ? bandChip(m.band) : '<span class="na">pas de données</span>'}</h4>
+      <p>Engagement : ${esc(cr.engagement)}${srcLink(cr.src)}</p>
+      ${m ? `<p>${critNeedTxt(cr, m)}</p>` : ""}
+      <div class="eng-lv">${rows.map(([l, mm, me]) => lvRow(l, mm, me)).join("")}</div>
+      ${E.levels && E.levels.eu && E.levels.eu[cr.k] ? `<p style="font-size:11px">Europe jugée sur son propre objectif. ${esc(E.levels.eu[cr.k].label)}${srcLink(E.levels.eu[cr.k].src)}. ${esc(E.levels.eu[cr.k].note || "")}</p>` : ""}
+      ${cr.method ? `<p style="font-size:11px">${esc(cr.method)}</p>` : ""}</div>`;
+  }).join("");
+  const head = g ? `<div class="eng-big"><span class="nt">${fmtNote(g.note)}<small>/10</small></span><p>${bandChip(g.band)}<br>${esc(cc.n[c])} avance à ${g.ratio >= 1 ? "un rythme suffisant" : `environ ${Math.round(100 * clamp(g.ratio, 0, 1))} % du rythme nécessaire`} pour tenir les engagements climatiques de la Suisse (${g.n} critères mesurés).</p></div>` : `<p class="note">Pas assez de données pour noter cette commune.</p>`;
+  const cmp = `<div class="eng-lv">${lvRow(cc.n[c], g, true)}${lvRow(K.n, kg)}${lvRow("Suisse", chg)}${lvRow("Europe", eug)}${lvRow("Monde", wg)}</div>`;
+  return `<div class="sec"><h3>Tient-elle ses engagements ?</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Note sur 10 : la vitesse à laquelle elle avance, divisée par la vitesse nécessaire pour atteindre chaque objectif à temps. 10 sur 10 signifie qu'elle avance assez vite. <button class="btn small" data-engov style="margin-top:6px">Comment la note est calculée</button></p>${crits}</div></div>`;
+}
+function showEngageOverview() {
+  selected = null; selPath = null; dirty = true;
+  const E = REFS.engagements, cc = W.communes;
+  const cnt = {}; BAND_ORDER.forEach((b) => (cnt[b] = 0)); let tot = 0;
+  const big = [];
+  for (let c = 0; c < cc.n.length; c++) { const g = engageCommune(c); if (!g || g.n < 2) continue; cnt[g.band]++; tot++; if (cc.pop[c] >= 30000) big.push([c, g]); }
+  big.sort((a, b) => b[1].note - a[1].note);
+  const chg = engageLevel("ch", 0), eug = engageLevel("eu"), wg = engageLevel("world");
+  const lv = (lab, m) => `<span>${esc(lab)}${m && m.n ? ` <small style="color:var(--mute)">(${m.n} critère${m.n > 1 ? "s" : ""})</small>` : ""}</span><span>${m ? fmtNote(m.note) + "/10" : "n. d."}</span><span>${m ? bandChip(m.band) : ""}</span>`;
+  const em = E.emissions || {};
+  const emRow = (lab, d) => {
+    if (!d) return lv(lab, null);
+    const pace = d.pace !== undefined ? d.pace : (d.past - d.now) / (d.nowYear - d.pastYear);
+    const need = d.need !== undefined ? d.need : (d.now - d.target) / (d.targetYear - d.nowYear);
+    const r = pace <= 0 ? -1 : need <= 0 ? 2 : pace / need;
+    return lv(lab, { note: noteOf(r), band: bandOf(r) });
+  };
+  const emTxt = (lab, d) => (d ? `<p class="note" style="margin:0"><b>${esc(lab)}</b> : ${esc(d.text)}${srcLink(d.src)}</p>` : "");
+  const pb = (E.boundaries || []).map((b) => `<div><span>${b.local ? "●" : "○"}</span><span><b>${esc(b.name)}</b> : ${esc(b.status)}${srcLink(b.src)}</span></div>`).join("");
+  openPanel(head("Engagements", "Tient-on nos engagements ?", `<span class="tag">Accord de Paris</span><span class="tag">Limites planétaires</span><span class="tag">ODD</span>`) + `<div class="panel-body">
+    <p class="note" style="margin:0;font-size:13px;color:var(--paper);line-height:1.5">${esc(E.intro)}</p>
+    <div class="sec"><h3>La note sur 10</h3><p class="note" style="margin:0 0 6px">Pour chaque critère, on compare la vitesse à laquelle un territoire avance avec la vitesse nécessaire pour atteindre l'objectif à la date promise. 10 sur 10 : il avance assez vite. 5 sur 10 : il avance deux fois trop lentement.</p>${scaleHTML()}</div>
+    <div class="sec"><h3>Les communes suisses</h3><div class="eng-dist">${BAND_ORDER.map((b) => `<i style="width:${(100 * cnt[b] / Math.max(1, tot)).toFixed(1)}%;background:${BAND[b].col}" title="${BAND[b].n} : ${cnt[b]}"></i>`).join("")}</div>
+      <p class="note" style="margin:0">${BAND_ORDER.filter((b) => cnt[b]).map((b) => `${BAND[b].s.toLowerCase()} : ${nf(cnt[b])}`).join(" · ")} (sur ${nf(tot)} communes notées)</p></div>
+    <div class="sec"><h3>Suisse, Europe, monde</h3><p class="note" style="margin:0 0 6px">Mêmes critères que les communes, quand les données existent. L\'Europe est jugée sur son propre objectif solaire.</p><div class="eng-lv">${lv("Suisse", chg)}${lv("Europe", eug)}${lv("Monde", wg)}</div></div>
+    ${em.CH || em.EU || em.World ? `<div class="sec"><h3>Émissions totales face à l'Accord de Paris</h3><div class="eng-lv">${emRow("Suisse", em.CH)}${emRow("Union européenne", em.EU)}${emRow("Monde", em.World)}</div><div style="display:grid;gap:4px;margin-top:6px">${emTxt("Suisse", em.CH)}${emTxt("Union européenne", em.EU)}${emTxt("Monde", em.World)}</div></div>` : ""}
+    <div class="sec"><h3>Grandes villes</h3><div class="rank">${big.map(([c, g]) => `<button data-go="commune:${c}"><span>${esc(cc.n[c])}</span><span>${fmtNote(g.note)}/10 ${bandChip(g.band)}</span></button>`).join("")}</div></div>
+    <div class="sec"><h3>Les critères</h3>${E.criteria.map((cr) => `<p class="note" style="margin:0 0 6px"><b>${esc(cr.name)}</b> : ${esc(cr.engagement)}${srcLink(cr.src)} ${cr.method ? esc(cr.method) : ""}${cr.odd ? ` ODD ${esc(cr.odd)}.` : ""}</p>`).join("")}</div>
+    ${pb ? `<div class="sec"><h3>Les 9 limites planétaires</h3>${E.boundariesNote ? `<p class="note" style="margin:0 0 6px">${esc(E.boundariesNote)}</p>` : ""}<div class="eng-pb">${pb}</div><p class="note" style="margin-top:6px">● mesurée par la note ; ○ pas mesurable commune par commune avec les données ouvertes actuelles.</p></div>` : ""}
+    ${E.odd ? `<div class="sec"><h3>Objectifs de développement durable (ODD)</h3><p class="note" style="margin:0">${esc(E.odd.text)}${srcLink(E.odd.src)}</p></div>` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" data-go="nation:0">Chiffres de la Suisse</button></div>
+  </div>`);
+  $("#panel").dataset.view = "engage";
+}
+
 /* bilan de transition d'une commune */
 let REFS = null;
 const BIND = [
@@ -1992,8 +2156,7 @@ function bulletinHTML(c) {
   const sent = [part(groups.good, "en avance"), part(groups.mid, "dans la moyenne"), part(groups.bad, "en retard")].filter(Boolean).join(" ; ");
   const sum = `<div class="bul-head">Comparée ${peerTxt}, <b>${esc(name)}</b> est ${sent}.<br><span style="color:var(--mute);font-size:12px">Sur chaque barre, le point doré montre sa position, les petits points ses communes de comparaison, les traits blancs la moyenne suisse et celle du canton${REFS ? ", les traits bleus l'Europe et le monde" : ""}.</span></div>`;
   const obj = objHTML(c);
-  const objLine = OBJN.n ? `<div class="bul-head">Face aux objectifs officiels (commune, canton, Confédération), <b>${OBJN.ok} sur ${OBJN.n}</b> ${OBJN.ok > 1 ? "sont atteignables" : "est atteignable"} au rythme actuel. Le détail est en bas de ce bilan.</div>` : "";
-  return `<div class="sec"><h3>Bilan de transition</h3><div class="bul">${sum}${objLine}${blocks}${obj}</div></div>`;
+  return `${engageBlockHTML(c)}<div class="sec"><h3>Comparée aux autres communes</h3><div class="bul">${sum}${blocks}${obj}</div></div>`;
 }
 function tOf(k, kk) {
   const d = SR[k].dates && SR[k].dates[kk];
@@ -2188,7 +2351,8 @@ function ensureFit() {
   if (cw < 80 || ch < 80) return;
   if (!fitted && $("#panel").hidden && !selected) {
     let seen = false; try { seen = localStorage.getItem("hh-guide") === "1"; } catch (e) {}
-    if (SR && cw > 760) showImpactOverview(); else if (!seen && SR) showImpactOverview(); else if (cw > 760) showNation();
+    const home = SR && REFS && REFS.engagements ? showEngageOverview : SR ? showImpactOverview : null;
+    if (home && (cw > 760 || !seen)) home(); else if (cw > 760) showNation();
   }
   const ft = fitTarget(bounds(), 0.02);
   if (!(ft.s > 0)) return;
@@ -2210,7 +2374,7 @@ async function start() {
   buildBase();
   renderLenses(); renderLayers(); buildSearch(); setupInput();
   let saved = null; try { saved = localStorage.getItem("hh-lens"); } catch (e) {}
-  setLens(SR ? "impact" : (saved && LENS[saved] ? saved : "terrain"));
+  setLens(SR && REFS && REFS.engagements ? "engage" : SR ? "impact" : (saved && LENS[saved] ? saved : "terrain"));
   resize();
   if (cw <= 760) $("#q").placeholder = "Chercher";
   ensureFit();

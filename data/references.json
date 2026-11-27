@@ -1,91 +1,395 @@
 {
-  "updated": "2026-11-27",
-  "note": "Objectifs officiels et repères internationaux. Chaque entrée renvoie à sa source. Les valeurs « environ » sont calculées par Helvetia Hex (puissance installée divisée par la population).",
-  "benchmarks": {
-    "pv": [
-      { "label": "Allemagne", "value": 1400, "year": 2025, "comparable": true, "approx": true, "src": "https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2026/20260108_EEG.html" },
-      { "label": "Union européenne", "value": 900, "year": 2025, "comparable": true, "approx": true, "src": "https://www.solarpowereurope.org/press-releases/new-report-eu-hits-2025-solar-target-but-market-contraction-puts-2030-goal-at-risk" },
-      { "label": "Monde", "value": 370, "year": 2025, "comparable": true, "approx": true, "src": "https://www.solarpowereurope.org/press-releases/new-report-global-solar-market-hits-new-record-of-664-gw-installation-in-2025-as-global-solar-fleet-passes-3-tw" }
-    ],
-    "ecar": [
-      { "label": "Norvège", "value": 32.1, "year": 2025, "comparable": true, "src": "https://www.ssb.no/en/transport-og-reiseliv/statistikker/bilreg" },
-      { "label": "Union européenne, hybrides rechargeables compris", "value": 3.9, "year": 2023, "comparable": false, "src": "https://www.acea.auto/publication/report-vehicles-on-european-roads-2025/" }
-    ]
-  },
-  "thresholds": {
-    "no2": [
-      { "label": "valeur guide de l'OMS", "value": 10, "year": 2021, "src": "https://www.who.int/news-room/q-a-detail/who-global-air-quality-guidelines" },
-      { "label": "future limite de l'Union européenne (2030)", "value": 20, "src": "https://www.bmluk.gv.at/en/topics/climate-environment/air-and-noise/law/new-eu-air-quality-directive.html" },
-      { "label": "limite légale suisse", "value": 30, "src": "https://www.fedlex.admin.ch/eli/cc/1986/208_208_208/fr" },
-      { "label": "limite actuelle de l'Union européenne", "value": 40, "src": "https://www.bmluk.gv.at/en/topics/climate-environment/air-and-noise/law/new-eu-air-quality-directive.html" }
-    ]
-  },
-  "targets": {
-    "CH": {
-      "name": "loi sur le climat et loi sur l'énergie",
-      "items": [
-        { "text": "Zéro émission nette de gaz à effet de serre en 2050.", "src": "https://juriup.ch/lois/lcl/lcl-2025-01-01.pdf" },
-        { "text": "Bâtiments : émissions réduites de 82 % en 2040 et de 100 % en 2050 par rapport à 1990. Cela suppose de remplacer tous les chauffages au gaz et au mazout.", "src": "https://juriup.ch/lois/lcl/lcl-2025-01-01.pdf", "traj": { "ind": "fos", "target": 0, "year": 2050, "proxy": "heat" } },
-        { "text": "Transports : émissions réduites de 57 % en 2040 et de 100 % en 2050 par rapport à 1990.", "src": "https://juriup.ch/lois/lcl/lcl-2025-01-01.pdf" },
-        { "text": "Électricité renouvelable hors hydraulique (solaire surtout) : au moins 35 TWh en 2035 et 45 TWh en 2050.", "src": "https://www.lexfind.ch/tolv/249699/fr" }
-      ]
+ "updated": "2026-11-27",
+ "note": "Objectifs officiels et repères internationaux. Chaque entrée renvoie à sa source. Les valeurs « environ » sont calculées par Helvetia Hex (puissance installée divisée par la population).",
+ "benchmarks": {
+  "pv": [
+   {
+    "label": "Allemagne",
+    "value": 1400,
+    "year": 2025,
+    "comparable": true,
+    "approx": true,
+    "src": "https://www.bundesnetzagentur.de/SharedDocs/Pressemitteilungen/EN/2026/20260108_EEG.html"
+   },
+   {
+    "label": "Union européenne",
+    "value": 900,
+    "year": 2025,
+    "comparable": true,
+    "approx": true,
+    "src": "https://www.solarpowereurope.org/press-releases/new-report-eu-hits-2025-solar-target-but-market-contraction-puts-2030-goal-at-risk"
+   },
+   {
+    "label": "Monde",
+    "value": 370,
+    "year": 2025,
+    "comparable": true,
+    "approx": true,
+    "src": "https://www.solarpowereurope.org/press-releases/new-report-global-solar-market-hits-new-record-of-664-gw-installation-in-2025-as-global-solar-fleet-passes-3-tw"
+   }
+  ],
+  "ecar": [
+   {
+    "label": "Norvège",
+    "value": 32.1,
+    "year": 2025,
+    "comparable": true,
+    "src": "https://www.ssb.no/en/transport-og-reiseliv/statistikker/bilreg"
+   },
+   {
+    "label": "Union européenne, hybrides rechargeables compris",
+    "value": 3.9,
+    "year": 2023,
+    "comparable": false,
+    "src": "https://www.acea.auto/publication/report-vehicles-on-european-roads-2025/"
+   }
+  ]
+ },
+ "thresholds": {
+  "no2": [
+   {
+    "label": "valeur guide de l'OMS",
+    "value": 10,
+    "year": 2021,
+    "src": "https://www.who.int/news-room/q-a-detail/who-global-air-quality-guidelines"
+   },
+   {
+    "label": "future limite de l'Union européenne (2030)",
+    "value": 20,
+    "src": "https://www.bmluk.gv.at/en/topics/climate-environment/air-and-noise/law/new-eu-air-quality-directive.html"
+   },
+   {
+    "label": "limite légale suisse",
+    "value": 30,
+    "src": "https://www.fedlex.admin.ch/eli/cc/1986/208_208_208/fr"
+   },
+   {
+    "label": "limite actuelle de l'Union européenne",
+    "value": 40,
+    "src": "https://www.bmluk.gv.at/en/topics/climate-environment/air-and-noise/law/new-eu-air-quality-directive.html"
+   }
+  ]
+ },
+ "targets": {
+  "CH": {
+   "name": "loi sur le climat et loi sur l'énergie",
+   "items": [
+    {
+     "text": "Zéro émission nette de gaz à effet de serre en 2050.",
+     "src": "https://www.fedlex.admin.ch/eli/cc/2023/655/fr"
     },
-    "cantons": {
-      "22": {
-        "name": "Plan climat vaudois et conception cantonale de l'énergie",
-        "items": [
-          { "text": "Émissions du territoire réduites de 50 % en 2030 et de 70 % en 2040 par rapport à 1990, zéro net en 2050.", "src": "https://vd.ch/fileadmin/user_upload/themes/environnement/climat/fichiers_pdf/Synthese-Plan-Climat-2024-v6.pdf" },
-          { "text": "Bâtiments et énergie : émissions réduites de 65 % en 2030, 82 % en 2040 et 100 % en 2050.", "src": "https://vd.ch/fileadmin/user_upload/themes/environnement/climat/fichiers_pdf/Synthese-Plan-Climat-2024-v6.pdf", "traj": { "ind": "fos", "target": 0, "year": 2050, "proxy": "heat" } },
-          { "text": "Solaire : 900 GWh par an en 2030 et 1 600 GWh en 2050. Le canton en produisait 638 GWh en 2025 : il faut ajouter environ 52 GWh par an jusqu'en 2030.", "src": "https://www.vd.ch/fileadmin/user_upload/themes/environnement/energie/fichiers_pdf/Gazette_indicateurs_Energie_2026-10_ELECTRICITE.pdf" },
-          { "text": "Nouvelle loi sur l'énergie (en vigueur en 2027) : un chauffage au mazout ou au gaz en fin de vie doit être remplacé par un système renouvelable, au plus tard en 2042 s'il date d'avant 2020. Panneaux solaires obligatoires sur les constructions neuves et les toitures rénovées.", "src": "https://www.vd.ch/djes/faq-loi-energie-2026" }
-        ]
-      },
-      "25": {
-        "name": "Plan climat cantonal",
-        "items": [
-          { "text": "Émissions réduites de 60 % en 2030 par rapport à 1990, neutralité carbone visée en 2050.", "src": "https://www.ge.ch/dossier/durabilite-climat/climat/plan-climat-cantonal-2030" },
-          { "text": "Tous les chauffages fossiles remplacés par des chauffages renouvelables d'ici 2050.", "src": "https://www.ge.ch/dossier/durabilite-climat/climat/plan-climat-cantonal-2030", "traj": { "ind": "fos", "target": 0, "year": 2050, "proxy": "heat" } }
-        ]
-      },
-      "12": {
-        "name": "objectif climatique cantonal",
-        "items": [
-          { "text": "Zéro émission nette directe en 2037, objectif voté en novembre 2022.", "src": "https://www.bs.ch/schwerpunkte/klima/klimaschutz" },
-          { "text": "Chauffages au mazout et au gaz entièrement remplacés d'ici 2037.", "src": "https://www.bs.ch/schwerpunkte/klima/klimaschutz", "traj": { "ind": "fos", "target": 0, "year": 2037, "proxy": "heat" } }
-        ]
-      }
+    {
+     "text": "Bâtiments : émissions réduites de 82 % en 2040 et de 100 % en 2050 par rapport à 1990. Cela suppose de remplacer tous les chauffages au gaz et au mazout.",
+     "src": "https://www.fedlex.admin.ch/eli/cc/2023/655/fr",
+     "traj": {
+      "ind": "fos",
+      "target": 0,
+      "year": 2050,
+      "proxy": "heat"
+     }
     },
-    "communes": {
-      "5586": {
-        "name": "Plan climat de Lausanne",
-        "items": [
-          { "text": "Mobilité : plus aucun véhicule thermique en 2030, 100 % des véhicules en circulation sans émission.", "src": "https://www.lausanne.ch/portrait/climat/monitoring-climat/mobilite.html", "traj": { "ind": "ecar", "target": 100, "year": 2030 } },
-          { "text": "Chauffages au mazout et au gaz éliminés du territoire en 2050 ; émissions des bâtiments réduites de 50 % en 2030 et de 75 % en 2040.", "src": "https://www.lausanne.ch/.binaryData/website/path/lausanne/portrait/climat/publications/rp-plan-climat/contentAutogenerated/autogeneratedContainer/col1/02/linkList/0/websitedownload/Lausanne_Plan_climat_2020.2023-12-07-09-26-46.pdf", "traj": { "ind": "fos", "target": 0, "year": 2050, "proxy": "heat" } },
-          { "text": "Chauffage à distance alimenté à 100 % par des énergies renouvelables dès 2035, et couvrant 75 % des besoins de chaleur en 2050 (25 % aujourd'hui).", "src": "https://www.lausanne.ch/dam/jcr:6a0e5b43-b420-4884-8364-f818ee6bbdac/240408-PLAN-CLIMAT-PUBLICATION_WEB.pdf" },
-          { "text": "Voitures : 185 pour 1 000 habitants en 2030, contre 312 aujourd'hui ; 15 % des déplacements en voiture ou à moto.", "src": "https://www.lausanne.ch/portrait/climat/monitoring-climat/mobilite.html" },
-          { "text": "Solaire : 30 MW en service en 2030 et 100 MW en 2050 pour les Services industriels de la Ville ; le potentiel des toits dépasse 400 MW.", "src": "https://www.lausanne.ch/portrait/climat/monitoring-climat/electricite.html" }
-        ]
-      },
-      "6621": {
-        "name": "politique climatique de la Ville de Genève",
-        "items": [
-          { "text": "Émissions réduites de 60 % en 2030, neutralité carbone en 2050.", "src": "https://www.geneve.ch/themes/durabilite/climat/gouverner/politique-climatique-ville" },
-          { "text": "Chauffage des bâtiments 100 % renouvelable en 2050.", "src": "https://www.geneve.ch/themes/durabilite/climat/gouverner/politique-climatique-ville", "traj": { "ind": "fos", "target": 0, "year": 2050, "proxy": "heat" } }
-        ]
-      },
-      "261": {
-        "name": "objectifs climatiques de la Ville de Zurich",
-        "items": [
-          { "text": "Zéro émission nette directe en 2040 ; administration neutre pour le climat en 2035.", "src": "https://www.stadt-zuerich.ch/de/umwelt-und-energie/klima/klimaschutz/ziele.html" }
-        ]
-      },
-      "351": {
-        "name": "règlement climat et stratégie énergie et climat de la Ville de Berne",
-        "items": [
-          { "text": "Zéro émission nette en 2045, avec 1 tonne de CO₂ par habitant en 2035.", "src": "https://stadtrat.bern.ch/de/dokumente/89c151f2575547fe806b4c73ed76df21-332" },
-          { "text": "En 2035 : 70 % de renouvelable dans la production de chaleur et 140 MW de solaire.", "src": "https://stadtrat.bern.ch/de/dokumente/89c151f2575547fe806b4c73ed76df21-332" }
-        ]
-      }
+    {
+     "text": "Transports : émissions réduites de 57 % en 2040 et de 100 % en 2050 par rapport à 1990.",
+     "src": "https://www.fedlex.admin.ch/eli/cc/2023/655/fr"
+    },
+    {
+     "text": "Électricité renouvelable hors hydraulique (solaire surtout) : au moins 35 TWh en 2035 et 45 TWh en 2050.",
+     "src": "https://www.lexfind.ch/tolv/249699/fr"
     }
+   ]
+  },
+  "cantons": {
+   "22": {
+    "name": "Plan climat vaudois et conception cantonale de l'énergie",
+    "items": [
+     {
+      "text": "Émissions du territoire réduites de 50 % en 2030 et de 70 % en 2040 par rapport à 1990, zéro net en 2050.",
+      "src": "https://vd.ch/fileadmin/user_upload/themes/environnement/climat/fichiers_pdf/Synthese-Plan-Climat-2024-v6.pdf"
+     },
+     {
+      "text": "Bâtiments et énergie : émissions réduites de 65 % en 2030, 82 % en 2040 et 100 % en 2050.",
+      "src": "https://vd.ch/fileadmin/user_upload/themes/environnement/climat/fichiers_pdf/Synthese-Plan-Climat-2024-v6.pdf",
+      "traj": {
+       "ind": "fos",
+       "target": 0,
+       "year": 2050,
+       "proxy": "heat"
+      }
+     },
+     {
+      "text": "Solaire : 900 GWh par an en 2030 et 1 600 GWh en 2050. Le canton en produisait 638 GWh en 2025 : il faut ajouter environ 52 GWh par an jusqu'en 2030.",
+      "src": "https://www.vd.ch/fileadmin/user_upload/themes/environnement/energie/fichiers_pdf/Gazette_indicateurs_Energie_2026-10_ELECTRICITE.pdf"
+     },
+     {
+      "text": "Nouvelle loi sur l'énergie (en vigueur en 2027) : un chauffage au mazout ou au gaz en fin de vie doit être remplacé par un système renouvelable, au plus tard en 2042 s'il date d'avant 2020. Panneaux solaires obligatoires sur les constructions neuves et les toitures rénovées.",
+      "src": "https://www.vd.ch/djes/faq-loi-energie-2026"
+     }
+    ]
+   },
+   "25": {
+    "name": "Plan climat cantonal",
+    "items": [
+     {
+      "text": "Émissions réduites de 60 % en 2030 par rapport à 1990, neutralité carbone visée en 2050.",
+      "src": "https://www.ge.ch/dossier/durabilite-climat/climat/plan-climat-cantonal-2030"
+     },
+     {
+      "text": "Tous les chauffages fossiles remplacés par des chauffages renouvelables d'ici 2050.",
+      "src": "https://www.ge.ch/dossier/durabilite-climat/climat/plan-climat-cantonal-2030",
+      "traj": {
+       "ind": "fos",
+       "target": 0,
+       "year": 2050,
+       "proxy": "heat"
+      }
+     }
+    ]
+   },
+   "12": {
+    "name": "objectif climatique cantonal",
+    "items": [
+     {
+      "text": "Zéro émission nette directe en 2037, objectif voté en novembre 2022.",
+      "src": "https://www.bs.ch/schwerpunkte/klima/klimaschutz"
+     },
+     {
+      "text": "Chauffages au mazout et au gaz entièrement remplacés d'ici 2037.",
+      "src": "https://www.bs.ch/schwerpunkte/klima/klimaschutz",
+      "traj": {
+       "ind": "fos",
+       "target": 0,
+       "year": 2037,
+       "proxy": "heat"
+      }
+     }
+    ]
+   }
+  },
+  "communes": {
+   "5586": {
+    "name": "Plan climat de Lausanne",
+    "items": [
+     {
+      "text": "Mobilité : plus aucun véhicule thermique en 2030, 100 % des véhicules en circulation sans émission.",
+      "src": "https://www.lausanne.ch/portrait/climat/monitoring-climat/mobilite.html",
+      "traj": {
+       "ind": "ecar",
+       "target": 100,
+       "year": 2030
+      }
+     },
+     {
+      "text": "Chauffages au mazout et au gaz éliminés du territoire en 2050 ; émissions des bâtiments réduites de 50 % en 2030 et de 75 % en 2040.",
+      "src": "https://www.lausanne.ch/.binaryData/website/path/lausanne/portrait/climat/publications/rp-plan-climat/contentAutogenerated/autogeneratedContainer/col1/02/linkList/0/websitedownload/Lausanne_Plan_climat_2020.2023-12-07-09-26-46.pdf",
+      "traj": {
+       "ind": "fos",
+       "target": 0,
+       "year": 2050,
+       "proxy": "heat"
+      }
+     },
+     {
+      "text": "Chauffage à distance alimenté à 100 % par des énergies renouvelables dès 2035, et couvrant 75 % des besoins de chaleur en 2050 (25 % aujourd'hui).",
+      "src": "https://www.lausanne.ch/dam/jcr:6a0e5b43-b420-4884-8364-f818ee6bbdac/240408-PLAN-CLIMAT-PUBLICATION_WEB.pdf"
+     },
+     {
+      "text": "Voitures : 185 pour 1 000 habitants en 2030, contre 312 aujourd'hui ; 15 % des déplacements en voiture ou à moto.",
+      "src": "https://www.lausanne.ch/portrait/climat/monitoring-climat/mobilite.html"
+     },
+     {
+      "text": "Solaire : 30 MW en service en 2030 et 100 MW en 2050 pour les Services industriels de la Ville ; le potentiel des toits dépasse 400 MW.",
+      "src": "https://www.lausanne.ch/portrait/climat/monitoring-climat/electricite.html"
+     }
+    ]
+   },
+   "6621": {
+    "name": "politique climatique de la Ville de Genève",
+    "items": [
+     {
+      "text": "Émissions réduites de 60 % en 2030, neutralité carbone en 2050.",
+      "src": "https://www.geneve.ch/themes/durabilite/climat/gouverner/politique-climatique-ville"
+     },
+     {
+      "text": "Chauffage des bâtiments 100 % renouvelable en 2050.",
+      "src": "https://www.geneve.ch/themes/durabilite/climat/gouverner/politique-climatique-ville",
+      "traj": {
+       "ind": "fos",
+       "target": 0,
+       "year": 2050,
+       "proxy": "heat"
+      }
+     }
+    ]
+   },
+   "261": {
+    "name": "objectifs climatiques de la Ville de Zurich",
+    "items": [
+     {
+      "text": "Zéro émission nette directe en 2040 ; administration neutre pour le climat en 2035.",
+      "src": "https://www.stadt-zuerich.ch/de/umwelt-und-energie/klima/klimaschutz/ziele.html"
+     }
+    ]
+   },
+   "351": {
+    "name": "règlement climat et stratégie énergie et climat de la Ville de Berne",
+    "items": [
+     {
+      "text": "Zéro émission nette en 2045, avec 1 tonne de CO₂ par habitant en 2035.",
+      "src": "https://stadtrat.bern.ch/de/dokumente/89c151f2575547fe806b4c73ed76df21-332"
+     },
+     {
+      "text": "En 2035 : 70 % de renouvelable dans la production de chaleur et 140 MW de solaire.",
+      "src": "https://stadtrat.bern.ch/de/dokumente/89c151f2575547fe806b4c73ed76df21-332"
+     }
+    ]
+   }
   }
+ },
+ "engagements": {
+  "intro": "La Suisse a signé l'Accord de Paris et l'a inscrit dans la loi sur le climat (zéro émission nette en 2050, avec des étapes par secteur) et la loi sur l'énergie. La note vérifie, commune par commune, si l'on avance assez vite pour tenir ces engagements, si on les dépasse, ou si on laisse traîner. L'Europe et le monde sont jugés sur leurs propres engagements.",
+  "criteria": [
+   {
+    "k": "pv",
+    "name": "Produire de l'électricité solaire",
+    "engagement": "Loi sur l'énergie, art. 2 : au moins 35 TWh d'électricité renouvelable hors hydraulique en 2035 (10,3 TWh en 2025, dont 7,9 TWh de solaire). Objectif retenu : 3 970 W de panneaux solaires par habitant en 2035.",
+    "src": "https://www.lexfind.ch/tolv/249699/fr",
+    "target": 3970,
+    "year": 2035,
+    "odd": "7.2 et 13.2",
+    "method": "Calcul : les autres renouvelables restent à leur niveau de 2025 (2,4 TWh, statistique suisse de l'électricité 2025), le solaire fournit les 32,6 TWh restants, à 900 kWh par kW installé (rendement moyen 2025 de l'OFEN), pour la population actuelle. Puissance solaire installée par habitant (Office fédéral de l'énergie), rythme 2020 à 2025."
+   },
+   {
+    "k": "fos",
+    "name": "Sortir du chauffage au gaz et au mazout",
+    "engagement": "Loi sur le climat, art. 4 : émissions des bâtiments réduites de 82 % en 2040 et de 100 % en 2050 par rapport à 1990. Objectif retenu : plus aucun bâtiment chauffé au gaz ou au mazout en 2050.",
+    "src": "https://www.fedlex.admin.ch/eli/cc/2023/655/fr",
+    "target": 0,
+    "year": 2050,
+    "proxy": "heat",
+    "odd": "7.2 et 13.2",
+    "method": "Part des bâtiments chauffés au gaz ou au mazout : registre fédéral des bâtiments. Rythme : progression annuelle de la part de chauffage renouvelable depuis 2021 (Reporter Énergie), une autre source. Le palier de 2040 étant plus exigeant, cette note est plutôt indulgente."
+   },
+   {
+    "k": "ecar",
+    "name": "Passer aux voitures électriques",
+    "engagement": "Loi sur le climat, art. 4 : émissions des transports réduites de 57 % en 2040 et de 100 % en 2050 par rapport à 1990. Objectif retenu : 57 % de voitures électriques dans le parc en 2040.",
+    "src": "https://www.fedlex.admin.ch/eli/cc/2023/655/fr",
+    "target": 57,
+    "year": 2040,
+    "odd": "13.2",
+    "method": "Part des voitures de tourisme électriques immatriculées (Reporter Énergie), rythme depuis 2021. Traduction approximative : on suppose que les émissions des voitures baissent comme la part des voitures thermiques."
+   },
+   {
+    "k": "no2",
+    "name": "Respirer un air sain",
+    "engagement": "Agenda 2030 (ODD 3.9 et 11.6) : réduire la pollution de l'air d'ici 2030. Repère retenu : la valeur guide de l'OMS, 10 µg/m³ de dioxyde d'azote en moyenne annuelle.",
+    "src": "https://www.who.int/news-room/q-a-detail/who-global-air-quality-guidelines",
+    "target": 10,
+    "year": 2030,
+    "odd": "3.9 et 11.6",
+    "method": "Moyenne annuelle modélisée (Office fédéral de l'environnement), rythme sur 5 ans."
+   }
+  ],
+  "levels": {
+   "eu": {
+    "pv": {
+     "past": 304,
+     "pastYear": 2020,
+     "now": 901,
+     "nowYear": 2025,
+     "target": 1665,
+     "year": 2030,
+     "label": "Union européenne : objectif de 750 GW de solaire en 2030",
+     "src": "https://www.solarpowereurope.org/press-releases/new-report-eu-hits-2025-solar-target-but-market-contraction-puts-2030-goal-at-risk",
+     "note": "137 GW fin 2020 (IRENA) et 406 GW fin 2025 (SolarPower Europe), rapportés à 450,4 millions d'habitants (Eurostat, 2025)."
+    }
+   },
+   "world": {}
+  },
+  "emissions": {
+   "CH": {
+    "past": 46.64,
+    "pastYear": 2019,
+    "now": 40.11,
+    "nowYear": 2024,
+    "target": 27.59,
+    "targetYear": 2030,
+    "text": "40,1 millions de tonnes en 2024, soit 27 % de moins qu'en 1990. Engagement pris à Paris : −50 % en 2030 (27,6 Mt), dont une partie peut être achetée à l'étranger. Il faudrait baisser de 2,1 Mt par an ; rythme 2019 à 2024 : 1,3 Mt par an.",
+    "src": "https://www.bafu.admin.ch/dam/fr/sd-web/S0ENVZ3HpuzF/Kenngr%C3%B6ssen_2026_automatisiert_FR.pdf"
+   },
+   "EU": {
+    "pace": 60,
+    "need": 153,
+    "text": "39 % de moins qu'en 1990 en 2025. Engagement : −55 % en 2030. Il faudrait baisser de 153 Mt par an ; baisses récentes : 74 Mt en 2024 et 46 Mt en 2025 (Agence européenne pour l'environnement).",
+    "src": "https://www.eea.europa.eu/en/analysis/publications/trends-and-projections-in-europe-2026"
+   },
+   "World": {
+    "pace": -1,
+    "need": 1,
+    "text": "Record de 57,7 milliards de tonnes en 2024, en hausse de 2,3 % sur un an. Pour rester sur la trajectoire de 1,5 °C de l'Accord de Paris, il faudrait −40 % en 2030 par rapport à 2019 (PNUE, rapport 2025 sur l'écart des émissions).",
+    "src": "https://www.unep.org/en/news-and-stories/press-release/new-climate-pledges-only-slightly-lower-dangerous-global-warming"
+   }
+  },
+  "boundaries": [
+   {
+    "name": "Changement climatique",
+    "local": true,
+    "status": "franchie dans le monde. Mesurée ici par la chaleur des bâtiments, les voitures et le solaire.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   },
+   {
+    "name": "Intégrité de la biosphère",
+    "local": false,
+    "status": "franchie.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   },
+   {
+    "name": "Changement d'usage des sols",
+    "local": false,
+    "status": "franchie dans le monde ; jugée « risquée » pour la Suisse (OFEV, 2015). Mesurable commune par commune avec la statistique de la superficie : critère prévu.",
+    "src": "https://pb.unepgrid.ch/planetary_boundaries_switzerland_summary_fr.pdf"
+   },
+   {
+    "name": "Eau douce",
+    "local": false,
+    "status": "franchie.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   },
+   {
+    "name": "Flux d'azote et de phosphore",
+    "local": false,
+    "status": "franchie dans le monde ; « clairement risquée » pour la Suisse à cause des pertes d'azote (OFEV, 2015).",
+    "src": "https://pb.unepgrid.ch/planetary_boundaries_switzerland_summary_fr.pdf"
+   },
+   {
+    "name": "Entités nouvelles (substances chimiques, plastiques)",
+    "local": false,
+    "status": "franchie.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   },
+   {
+    "name": "Acidification des océans",
+    "local": false,
+    "status": "franchie pour la première fois en 2025. Elle découle des émissions de CO₂, donc des mêmes efforts que le climat.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   },
+   {
+    "name": "Aérosols dans l'atmosphère",
+    "local": false,
+    "status": "dans la zone sûre, en amélioration. Le critère « air sain » suit un autre polluant, le dioxyde d'azote.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   },
+   {
+    "name": "Ozone stratosphérique",
+    "local": false,
+    "status": "dans la zone sûre.",
+    "src": "https://www.pik-potsdam.de/en/institute/labs/pbscience/phc_2025_executive_summary-pdf.pdf"
+   }
+  ],
+  "odd": {
+   "text": "La note couvre les ODD 7.2 (énergie renouvelable), 13.2 (climat), 3.9 et 11.6 (qualité de l'air). L'Office fédéral de la statistique suit les 17 ODD pour la Suisse (système MONET 2030) ; le Cercle Indicateurs compare 16 cantons et 29 villes sur une trentaine d'indicateurs de développement durable.",
+   "src": "https://www.are.admin.ch/dam/fr/sd-web/ggoT7t7QiDtd/Portrait%20CI%20FR%20Nov25.pdf"
+  },
+  "boundariesNote": "Bilan 2025 : 7 limites sur 9 sont franchies dans le monde, toutes en aggravation (Planetary Health Check, Institut de Potsdam)."
+ }
 }
