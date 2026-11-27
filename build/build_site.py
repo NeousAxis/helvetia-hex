@@ -16,7 +16,7 @@ HEAD = ('<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<meta name="hh-api" content="api/">'
         '<meta name="description" content="Carte de la Suisse réelle en 7 060 cases hexagonales, construite à partir des données ouvertes fédérales, pour montrer l\'impact des actions durables sur l\'ensemble du territoire.">'
-        '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 22%22%3E%3Cpath d=%22M10 0l10 5.5v11L10 22 0 16.5v-11z%22 fill=%22%23e2483c%22/%3E%3C/svg%3E">'
+        '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 20 22%22%3E%3Cpath d=%22M10 0l10 5.5v11L10 22 0 16.5v-11z%22 fill=%22%23e2483c%22/%3E%3Cpath d=%22M8.35 5.5h3.3v3.85h3.85v3.3h-3.85v3.85h-3.3v-3.85H4.5v-3.3h3.85z%22 fill=%22%23fff%22/%3E%3C/svg%3E">'
         '<style>:root{color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
         'body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>')
 TAIL = "</body></html>\n"
@@ -96,8 +96,9 @@ with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
     page = f.read()
 with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
     f.write(HEAD + page + TAIL)
-for n in ("world.json", "features.json", "series.json"):
-    shutil.copy(os.path.join(ROOT, "data", n), os.path.join(OUT, "data", n))
+for n in ("world.json", "features.json", "series.json", "references.json"):
+    if os.path.exists(os.path.join(ROOT, "data", n)):
+        shutil.copy(os.path.join(ROOT, "data", n), os.path.join(OUT, "data", n))
 for n in ("lib.php", "actions.php", "confirm.php", "remove.php", "admin.php"):
     shutil.copy(os.path.join(ROOT, "api", n), os.path.join(OUT, "api", n))
 with open(os.path.join(ROOT, "data", "world.json"), encoding="utf-8") as f:

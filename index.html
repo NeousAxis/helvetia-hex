@@ -33,7 +33,7 @@ button { font: inherit; color: inherit; }
 .top > * { pointer-events: auto; }
 .brand { background: color-mix(in oklab, var(--slate) 88%, transparent); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 12px 9px; backdrop-filter: blur(6px); min-width: 0; }
 .brand h1 { margin: 0; font-family: var(--display); font-stretch: 72%; font-weight: 800; font-size: 22px; letter-spacing: .04em; text-transform: uppercase; line-height: 1; display: flex; align-items: center; gap: 8px; }
-.brand h1 .mark { width: 15px; height: 17px; background: var(--swiss); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); flex: none; }
+.brand h1 .mark { width: 18px; height: 20px; flex: none; display: block; }
 .brand p { margin: 4px 0 0; color: var(--mute); font-size: 12px; line-height: 1.35; }
 .search { position: relative; flex: 0 1 320px; min-width: 0; margin-left: auto; }
 .search input { width: 100%; box-sizing: border-box; height: 40px; border-radius: 6px; border: 1px solid var(--rule); background: color-mix(in oklab, var(--slate) 92%, transparent); color: var(--paper); padding: 0 12px 0 36px; font: 500 14px var(--text); backdrop-filter: blur(6px); }
@@ -202,6 +202,36 @@ button { font: inherit; color: inherit; }
 .rank button { display: grid; grid-template-columns: 1fr auto; gap: 8px; text-align: left; background: var(--slate-2); border: 1px solid transparent; border-radius: 4px; padding: 6px 8px; cursor: pointer; font-size: 12.5px; color: var(--paper); }
 .rank button:hover { border-color: var(--brass); }
 .rank button span:last-child { font-variant-numeric: tabular-nums; color: var(--mute); }
+.bul { display: grid; gap: 10px; }
+.bul-head { background: var(--slate-2); border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 1.5; }
+.bul-head b { color: var(--paper); }
+.bul-ind { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.bul-ind:first-of-type { border-top: 0; padding-top: 0; }
+.bul-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bul-top strong { font-size: 13px; }
+.bul-top span { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.bul-chip { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+.bul-chip.good { background: color-mix(in oklab, var(--yes) 28%, transparent); color: #bfe8c9; }
+.bul-chip.mid { background: var(--slate-2); color: var(--paper); border: 1px solid var(--rule); }
+.bul-chip.bad { background: color-mix(in oklab, var(--no) 30%, transparent); color: #f3c2ad; }
+.strip { position: relative; height: 34px; margin: 2px 0 0; }
+.strip .trk { position: absolute; left: 0; right: 0; top: 12px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in oklab, var(--no) 55%, var(--ink)), color-mix(in oklab, var(--rule) 80%, var(--ink)) 50%, color-mix(in oklab, var(--yes) 60%, var(--ink))); }
+.strip .mk { position: absolute; top: 6px; width: 2px; height: 20px; background: var(--paper); opacity: .75; transform: translateX(-1px); }
+.strip .pd { position: absolute; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .55; transform: translateX(-3px); }
+.strip .mk.ref { background: #9fc4e8; }
+.strip .mk.obj { background: var(--brass); width: 3px; }
+.strip .me { position: absolute; top: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--brass); border: 3px solid var(--ink); transform: translateX(-8px); box-shadow: 0 0 0 1px var(--brass); }
+.strip .end { position: absolute; top: 24px; font-size: 10px; color: var(--mute); }
+.bul-refs { font-size: 11.5px; color: var(--mute); line-height: 1.45; }
+.bul-refs b { color: var(--paper); font-weight: 600; }
+.bul-refs .kref { color: #9fc4e8; }
+.bul-refs .kobj { color: var(--brass); }
+.bul-obj { background: var(--slate-2); border-radius: 4px; padding: 8px 10px; font-size: 12px; line-height: 1.5; display: grid; gap: 4px; }
+.bul-obj a { color: var(--paper); }
+.bul-oi { display: grid; gap: 6px; padding-top: 6px; border-top: 1px solid var(--rule); }
+.bul-oi:first-of-type { border-top: 0; }
+.bul-traj { display: grid; gap: 4px; justify-items: start; color: var(--mute); }
+.bul-traj b { color: var(--paper); }
 .helpbtn:hover { border-color: var(--brass); }
 .helpbtn svg { width: 18px; height: 18px; stroke: var(--brass); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .guide p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--paper); }
@@ -258,7 +288,7 @@ button { font: inherit; color: inherit; }
 
   <div class="hud top">
     <div class="brand">
-      <h1><span class="mark" aria-hidden="true"></span>Helvetia Hex</h1>
+      <h1><svg class="mark" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 0l10 5.5v11L10 22 0 16.5v-11z" fill="var(--swiss)"/><path d="M8.35 5.5h3.3v3.85h3.85v3.3h-3.85v3.85h-3.3v-3.85H4.5v-3.3h3.85z" fill="#fff"/></svg>Helvetia Hex</h1>
       <p id="brand-sub">Montrer l'impact des actions durables sur l'ensemble du territoire suisse.</p>
     </div>
     <button class="helpbtn" id="help" type="button" aria-label="Comment lire la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5M12 17v.2"></path></svg><span>Comment lire la carte</span></button>
@@ -1118,6 +1148,7 @@ function selectCommune(c, fly) {
   const pop = cc.pop[c];
   openPanel(head(isCap ? "Capitale cantonale" : city ? "Ville" : "Commune", cc.n[c], tags.join("")) +
     `<div class="panel-body">
+      ${SR ? bulletinHTML(c) : ""}
       ${yieldsHTML(yf, yp, yg)}
       <div class="sec"><h3>Habitants (2025)</h3><div class="rows">
         ${row("Population", nf(pop))}
@@ -1854,6 +1885,163 @@ function renderImpact() {
   ensureVisible(W.communes.h[c]);
 }
 
+/* bilan de transition d'une commune */
+let REFS = null;
+const BIND = [
+  { k: "pv", name: "Solaire installé", art: "le solaire", unit: "W/hab", dir: 1, dec: 0, src: "Puissance solaire installée par habitant, Office fédéral de l'énergie" },
+  { k: "heat", name: "Chauffage renouvelable", art: "le chauffage renouvelable", unit: "%", dir: 1, dec: 1, src: "Part des bâtiments, Reporter Énergie" },
+  { k: "ecar", name: "Voitures électriques", art: "les voitures électriques", unit: "%", dir: 1, dec: 1, src: "Part des voitures de tourisme immatriculées, Reporter Énergie" },
+  { k: "no2", name: "Dioxyde d'azote dans l'air", art: "la qualité de l'air (dioxyde d'azote)", unit: "µg/m³", dir: -1, dec: 1, src: "Moyenne annuelle modélisée, Office fédéral de l'environnement" },
+  { k: "fos", name: "Bâtiments chauffés au gaz ou au mazout", art: "la sortie du gaz et du mazout", unit: "%", dir: -1, dec: 0, src: "Registre fédéral des bâtiments", note: "Source différente du chauffage renouvelable ci-dessus : les deux parts ne s'additionnent pas exactement." },
+];
+const BCACHE = {};
+function bVal(k, c, past) {
+  if (k === "fos") return past ? null : (SR.heating.com.n[c] ? SR.heating.com.fos[c] : null);
+  const Y = SR[k].years;
+  const kk = past ? Y.indexOf(k === "pv" || k === "no2" ? Y[Y.length - 1] - 5 : Y[0]) : Y.length - 1;
+  return kk < 0 ? null : comVal(k, c, kk);
+}
+function bWhen(k, past) {
+  if (k === "fos") return SR.heating.date;
+  const Y = SR[k].years;
+  return past ? String(k === "pv" || k === "no2" ? Y[Y.length - 1] - 5 : Y[0]) : yearLabel(k, Y.length - 1);
+}
+function bStats(k) {
+  if (BCACHE[k]) return BCACHE[k];
+  const cc = W.communes, N = cc.n.length, d = BIND.find((x) => x.k === k).dir;
+  const vals = new Array(N).fill(null);
+  for (let c = 0; c < N; c++) { const v = bVal(k, c); if (v !== null && v !== undefined && Number.isFinite(v)) vals[c] = v; }
+  const has = []; for (let c = 0; c < N; c++) if (vals[c] !== null) has.push(c);
+  const sorted = has.slice().sort((a, b) => d * (vals[b] - vals[a]));
+  const big = has.filter((c) => cc.pop[c] >= 30000).sort((a, b) => d * (vals[b] - vals[a]));
+  // Suisse et cantons: moyennes pondérées (population, ou nombre de bâtiments pour le chauffage)
+  const w = (c) => (k === "fos" || k === "heat" ? SR.heating.com.n[c] || 0 : cc.pop[c]);
+  const agg = (list) => { let a = 0, b = 0; for (const c of list) { if (vals[c] === null) continue; a += vals[c] * w(c); b += w(c); } return b ? a / b : null; };
+  const kt = new Array(26).fill(null).map((_, i) => agg(has.filter((c) => cc.kt[c] === i)));
+  const sv = has.map((c) => vals[c]).sort((a, b) => a - b), q = (x) => sv[Math.max(0, Math.min(sv.length - 1, Math.round(x * (sv.length - 1))))];
+  const nat = k === "fos" ? null : natSeries(k);
+  const pvals = new Array(N).fill(null); if (k !== "fos") for (let c = 0; c < N; c++) { const v = bVal(k, c, true); if (v !== null && v !== undefined && Number.isFinite(v) && vals[c] !== null) pvals[c] = v; }
+  const aggP = (list) => { let a = 0, b = 0; for (const c of list) { if (pvals[c] === null) continue; a += pvals[c] * w(c); b += w(c); } return b ? a / b : null; };
+  const kk0 = k === "fos" ? -1 : SR[k].years.indexOf(k === "pv" || k === "no2" ? SR[k].years[SR[k].years.length - 1] - 5 : SR[k].years[0]);
+  return (BCACHE[k] = { vals, sorted, big, ch: nat ? nat[nat.length - 1] : agg(has), chPast: nat && kk0 >= 0 ? nat[kk0] : null, ktPast: k === "fos" ? [] : new Array(26).fill(null).map((_, i) => aggP(has.filter((c) => cc.kt[c] === i))), pvals, kt, lo: q(0.02), hi: q(0.98), N: has.length, dir: d });
+}
+function bRank(list, vals, c, dir) {
+  const v = vals[c]; if (v === null) return null;
+  let better = 0; for (const j of list) if (dir * (vals[j] - v) > 0) better++;
+  return better + 1;
+}
+function fmtB(k, v) { const d = BIND.find((x) => x.k === k); return (d.dec && !Number.isInteger(v) ? fmt1.format(v) : nf(v)) + " " + d.unit; }
+function chip(p) { return p >= 2 / 3 ? '<span class="bul-chip good">En avance</span>' : p <= 1 / 3 ? '<span class="bul-chip bad">En retard</span>' : '<span class="bul-chip mid">Dans la moyenne</span>'; }
+function stripHTML(k, c, refs, peers) {
+  const S = bStats(k), v = S.vals[c];
+  const marks = [{ v: S.ch, cls: "", t: "Suisse" }, { v: S.kt[W.communes.kt[c]], cls: "", t: "Canton" }].concat(refs);
+  const pv_ = peers.map((j) => S.vals[j]);
+  let lo = Math.min(...pv_), hi = Math.max(...pv_);
+  for (const m of marks.concat([{ v }])) if (m.v !== null && m.v !== undefined) { lo = Math.min(lo, m.v); hi = Math.max(hi, m.v); }
+  if (hi - lo < 1e-9) hi = lo + 1;
+  const x = (val) => { let t = (val - lo) / (hi - lo); if (S.dir < 0) t = 1 - t; return Math.max(0, Math.min(100, 100 * t)); };
+  const mk = marks.filter((m) => m.v !== null && m.v !== undefined).map((m) => `<i class="mk ${m.cls}" style="left:${x(m.v).toFixed(1)}%" title="${esc(m.t)} : ${esc(fmtB(k, m.v))}"></i>`).join("");
+  const dots = peers.filter((j) => j !== c).map((j) => `<i class="pd" style="left:${x(S.vals[j]).toFixed(1)}%" title="${esc(W.communes.n[j])} : ${esc(fmtB(k, S.vals[j]))}"></i>`).join("");
+  return `<div class="strip" aria-hidden="true"><span class="trk"></span>${dots}${mk}<span class="me" style="left:${x(v).toFixed(1)}%"></span><span class="end" style="left:0">moins bien</span><span class="end" style="right:0">mieux</span></div>`;
+}
+function natPast(k) {
+  if (k === "fos") return null;
+  const Y = SR[k].years, n = natSeries(k), kk = Y.indexOf(k === "pv" || k === "no2" ? Y[Y.length - 1] - 5 : Y[0]);
+  return kk < 0 ? null : n[Y.length - 1] - n[kk];
+}
+function fmtTr(k, t) {
+  const d = BIND.find((x) => x.k === k), a = Math.abs(t);
+  return (t >= 0 ? "+" : "−") + (d.dec ? fmt1.format(a) : nf(a)) + " " + (d.unit === "%" ? "points" : d.unit);
+}
+function bulletinHTML(c) {
+  const cc = W.communes, K = W.cantons[cc.kt[c]], name = cc.n[c], isBig = cc.pop[c] >= 30000;
+  const groups = { good: [], mid: [], bad: [] };
+  const blocks = BIND.map((d) => {
+    const S = bStats(d.k), v = S.vals[c];
+    if (v === null) return `<div class="bul-ind"><div class="bul-top"><strong>${d.name}</strong><span class="na">pas de données</span></div></div>`;
+    // groupe de comparaison: les grandes villes pour une ville, sinon les 40 communes les plus semblables
+    const peers = (isBig ? S.big : SR.twins.i[c].concat([c])).filter((j) => S.vals[j] !== null);
+    const rp = bRank(peers, S.vals, c, d.dir), p = 1 - (rp - 1) / Math.max(1, peers.length - 1);
+    groups[p >= 2 / 3 ? "good" : p <= 1 / 3 ? "bad" : "mid"].push(d.art);
+    const r = bRank(S.sorted, S.vals, c, d.dir);
+    const kl = S.sorted.filter((j) => cc.kt[j] === cc.kt[c]), rk = bRank(kl, S.vals, c, d.dir);
+    const bm = (REFS && REFS.benchmarks && REFS.benchmarks[d.k]) || [];
+    const refs = bm.filter((b) => b.comparable).map((b) => ({ v: b.value, cls: "ref", t: b.label + " (" + b.year + ")" }));
+    const thr = (REFS && REFS.thresholds && REFS.thresholds[d.k]) || [];
+    const thrTxt = thr.length ? `<div class="bul-refs">${thr.map((t) => `${v > t.value ? "Au-dessus" : "En dessous"} de la ${esc(t.label)} (${esc(fmtB(d.k, t.value))})${/^https:\/\//.test(t.src || "") ? ` <a href="${esc(t.src)}" target="_blank" rel="noopener">source</a>` : ""}`).join(" · ")}.</div>` : "";
+    const pv = bVal(d.k, c, true), trend = pv !== null && pv !== undefined ? v - pv : null, tch = natPast(d.k);
+    const refTxt = bm.map((b) => `<span class="kref">${esc(b.label)}</span> ${b.approx ? "environ " : ""}${esc(fmtB(d.k, b.value))}${b.year ? " (" + esc(String(b.year)) + ")" : ""}${/^https:\/\//.test(b.src || "") ? ` <a href="${esc(b.src)}" target="_blank" rel="noopener">source</a>` : ""}`).join(" · ");
+    let trTxt = "";
+    if (trend !== null && tch !== null) {
+      const better = d.dir * (trend - tch) > 0;
+      trTxt = `<div class="bul-refs">Depuis ${bWhen(d.k, true)} : <b>${fmtTr(d.k, trend)}</b>, contre ${fmtTr(d.k, tch)} pour la Suisse, ${d.dir > 0 ? (better ? "une progression plus rapide que la moyenne" : "une progression plus lente que la moyenne") : (better ? "une baisse plus rapide que la moyenne" : "une baisse plus lente que la moyenne")}.</div>`;
+    }
+    return `<div class="bul-ind">
+      <div class="bul-top"><strong>${d.name}</strong><span>${fmtB(d.k, v)}</span></div>
+      <div>${chip(p)}</div>
+      ${stripHTML(d.k, c, refs, peers)}
+      <div class="bul-refs"><b>${rp}<sup>e</sup></b> sur ${peers.length} ${isBig ? "villes de plus de 30 000 habitants" : "(elle et ses communes semblables)"} · ${nf(r)}<sup>e</sup> sur ${nf(S.N)} communes suisses · ${rk}<sup>e</sup> sur ${kl.length} dans le canton</div>
+      <div class="bul-refs">Moyenne suisse ${fmtB(d.k, S.ch)} · ${esc(K.ab)} ${S.kt[cc.kt[c]] === null ? "n. d." : fmtB(d.k, S.kt[cc.kt[c]])}${refTxt ? " · " + refTxt : ""}</div>
+      ${trTxt}
+      ${thrTxt}
+      <div class="bul-refs" style="font-size:11px">${esc(d.src)}, ${esc(bWhen(d.k))}.${d.note ? " " + esc(d.note) : ""}</div>
+    </div>`;
+  }).join("");
+  const peerTxt = isBig ? `aux ${bStats("pv").big.length - 1} autres villes suisses de plus de 30 000 habitants` : `aux ${SR.twins.i[c].length} communes suisses qui lui ressemblent le plus (taille, densité, altitude, emplois, langue)`;
+  const part = (arr, txt) => (arr.length ? `${txt} pour ${arr.join(", ")}` : "");
+  const sent = [part(groups.good, "en avance"), part(groups.mid, "dans la moyenne"), part(groups.bad, "en retard")].filter(Boolean).join(" ; ");
+  const sum = `<div class="bul-head">Comparée ${peerTxt}, <b>${esc(name)}</b> est ${sent}.<br><span style="color:var(--mute);font-size:12px">Sur chaque barre, le point doré montre sa position, les petits points ses communes de comparaison, les traits blancs la moyenne suisse et celle du canton${REFS ? ", les traits bleus l'Europe et le monde" : ""}.</span></div>`;
+  const obj = objHTML(c);
+  const objLine = OBJN.n ? `<div class="bul-head">Face aux objectifs officiels (commune, canton, Confédération), <b>${OBJN.ok} sur ${OBJN.n}</b> ${OBJN.ok > 1 ? "sont atteignables" : "est atteignable"} au rythme actuel. Le détail est en bas de ce bilan.</div>` : "";
+  return `<div class="sec"><h3>Bilan de transition</h3><div class="bul">${sum}${objLine}${blocks}${obj}</div></div>`;
+}
+function tOf(k, kk) {
+  const d = SR[k].dates && SR[k].dates[kk];
+  return d ? +d.slice(0, 4) + (+d.slice(5, 7)) / 12 : SR[k].years[kk] + 1;
+}
+function tNow(k) {
+  if (k === "fos") { const m = /(\d{2})\.(\d{2})\.(\d{4})/.exec(SR.heating.date || ""); return m ? +m[3] + (+m[2]) / 12 : new Date().getFullYear(); }
+  return tOf(k, SR[k].years.length - 1);
+}
+function tPast(k) { const Y = SR[k].years; return tOf(k, Y.indexOf(k === "pv" || k === "no2" ? Y[Y.length - 1] - 5 : Y[0])); }
+// trajectoire vers un objectif: valeur actuelle, rythme nécessaire, rythme observé
+function trajCalc(o, scope, c) {
+  const S = bStats(o.ind), cc = W.communes;
+  const pick = (St) => (scope === "c" ? St.vals[c] : scope === "k" ? St.kt[cc.kt[c]] : St.ch);
+  const v = pick(S); if (v === null || v === undefined) return null;
+  const left = o.year - tNow(o.ind); if (left <= 0) return null;
+  const pk = o.proxy || o.ind, P = bStats(pk);
+  const now = pick(P), past = scope === "c" ? P.pvals[c] : scope === "k" ? P.ktPast[cc.kt[c]] : P.chPast;
+  if (now === null || now === undefined || past === null || past === undefined) return null;
+  const pace = (now - past) / (tNow(pk) - tPast(pk));           // par an, dans l'unité de l'indicateur de rythme
+  const toward = o.proxy ? pace : (o.target >= v ? pace : -pace); // vers l'objectif
+  const need = Math.abs(o.target - v) / left;
+  const proj = o.target >= v ? Math.min(o.target, v + toward * left) : Math.max(o.target, v - toward * left);
+  return { v, need, pace: toward, proj, ok: toward >= need, left, since: bWhen(pk, true), pk };
+}
+function trajHTML(o, scope, c) {
+  const r = trajCalc(o, scope, c); if (!r) return "";
+  const d = BIND.find((x) => x.k === o.ind), pd = BIND.find((x) => x.k === r.pk);
+  const u = d.unit === "%" ? " point" : " " + d.unit, num = (x) => fmt1.format(x), pl = (x) => (d.unit === "%" && x >= 2 ? "s" : "");
+  const cible = o.ind === "fos" ? "plus aucun bâtiment chauffé au gaz ou au mazout" : `${fmtB(o.ind, o.target)} de ${d.name.toLowerCase()}`;
+  return `<div class="bul-traj"><span class="bul-chip ${r.ok ? "good" : "bad"}">${r.ok ? "En bonne voie" : "Pas en bonne voie"}</span>
+    <span>Aujourd'hui : ${fmtB(o.ind, r.v)} ${o.ind === "fos" ? "des bâtiments chauffés au gaz ou au mazout" : "de " + d.name.toLowerCase()}. Pour atteindre ${cible} en ${o.year}, il faudrait ${o.target < r.v ? "faire baisser cette part de" : "gagner"} ${num(r.need)}${u}${pl(r.need)} par an. Rythme observé depuis ${r.since}${o.proxy ? ` (progression du ${pd.name.toLowerCase()})` : ""} : ${num(Math.max(0, r.pace))}${u}${pl(r.pace)} par an. À ce rythme, on serait à <b>${fmtB(o.ind, r.proj)}</b> en ${o.year}.</span></div>`;
+}
+function objHTML(c) {
+  if (!REFS || !REFS.targets) return "";
+  const cc = W.communes, nr = String(cc.nr[c]), K = W.cantons[cc.kt[c]], kt = String(K.nr);
+  const groups = [["c", cc.n[c], REFS.targets.communes && REFS.targets.communes[nr]], ["k", "Canton " + (/^[AEIOUÉ]/.test(K.n) ? "d'" : "de ") + K.n, REFS.targets.cantons && REFS.targets.cantons[kt]], ["ch", "Confédération", REFS.targets.CH]];
+  let n = 0, ok = 0;
+  const out = groups.filter((g) => g[2] && g[2].items && g[2].items.length).map(([sc, lab, g]) => `<div class="bul-obj"><b>${esc(lab)} : ${esc(g.name)}</b>${g.items.map((o) => {
+    const t = o.traj ? trajCalc(o.traj, sc, c) : null; if (t) { n++; if (t.ok) ok++; }
+    return `<div class="bul-oi"><span>${esc(o.text)}${/^https:\/\//.test(o.src || "") ? ` <a href="${esc(o.src)}" target="_blank" rel="noopener">source</a>` : ""}</span>${o.traj ? trajHTML(o.traj, sc, c) : ""}</div>`;
+  }).join("")}</div>`);
+  const missing = groups.filter((g) => !(g[2] && g[2].items && g[2].items.length)).map((g) => g[1]);
+  OBJN = { n, ok };
+  return `<div class="bul-ind" id="bul-obj"><div class="bul-top"><strong>Objectifs officiels et trajectoire</strong></div>${out.join("")}${missing.length ? `<p class="note" style="margin:0">Objectifs chiffrés pas encore recensés ici pour : ${missing.map(esc).join(", ")}. Les communes et cantons peuvent les signaler via le formulaire de contribution.</p>` : ""}</div>`;
+}
+let OBJN = { n: 0, ok: 0 };
+
 /* vue Impact */
 let impactInd = "pv";
 const impactCache = {};
@@ -2010,8 +2198,9 @@ async function start() {
   canvas = $("#map"); ctx = canvas.getContext("2d");
   try {
     const sP = fetch("data/series.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const rP = fetch("data/references.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const [w, f] = await Promise.all([fetch("data/world.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), fetch("data/features.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })]);
-    W = w; F = f; SR = await sP;
+    W = w; F = f; SR = await sP; REFS = await rP;
   } catch (e) {
     $("#loading").innerHTML = `<div><strong>Helvetia Hex</strong>Les données de la carte n'ont pas pu être chargées. Rechargez la page.</div>`;
     return;
