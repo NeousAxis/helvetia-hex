@@ -5,7 +5,14 @@ require __DIR__ . '/lib.php';
 
 const TYPES = ['solaire', 'chauffage', 'renovation', 'vehicules', 'trafic', 'plan', 'autre'];
 const PORTEURS = ['Commune', 'Canton', 'Confédération', 'Association', 'Entreprise', 'Autre'];
-const PUBLIC_FIELDS = ['id', 'bfs', 'date', 'type', 'title', 'admin', 'org', 'src', 'note', 'published_at'];
+const PUBLIC_FIELDS = ['id', 'bfs', 'date', 'type', 'title', 'admin', 'org', 'src', 'note', 'published_at', 'kind', 'ind', 'year', 'value'];
+// Données chiffrées qu'une administration peut déclarer pour sa commune: libellé fixe et bornes de la valeur.
+const DATA_IND = [
+    'heat' => ['Part des bâtiments chauffés aux énergies renouvelables (%)', 0, 100],
+    'fos' => ['Part des bâtiments chauffés au gaz ou au mazout (%)', 0, 100],
+    'ecar' => ['Part des voitures électriques dans le parc (%)', 0, 100],
+    'pvkw' => ['Puissance solaire installée (kW)', 0, 5000000],
+];
 
 $c = cfg();
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -40,6 +47,27 @@ $names = communes();
 $bfs = is_numeric($in['bfs'] ?? null) ? (int) $in['bfs'] : 0;
 if (!isset($names[(string) $bfs])) {
     fail('Commune inconnue.');
+}
+$kind = ($in['kind'] ?? 'action') === 'data' ? 'data' : 'action';
+$extra = [];
+if ($kind === 'data') {
+    // une valeur chiffrée pour une année passée; intitulé et type fixés ici, jamais repris du texte saisi
+    $ind = is_string($in['ind'] ?? null) && isset(DATA_IND[$in['ind']]) ? $in['ind'] : null;
+    $year = is_int($in['year'] ?? null) ? $in['year'] : (is_string($in['year'] ?? null) && ctype_digit($in['year']) ? (int) $in['year'] : 0);
+    $value = is_int($in['value'] ?? null) || is_float($in['value'] ?? null) ? (float) $in['value'] : (is_string($in['value'] ?? null) && is_numeric($in['value']) ? (float) $in['value'] : NAN);
+    if ($ind === null) {
+        fail('Indicateur inconnu.');
+    }
+    if ($year < 1990 || $year > (int) date('Y')) {
+        fail('Année invalide.');
+    }
+    if (!is_finite($value) || $value < DATA_IND[$ind][1] || $value > DATA_IND[$ind][2]) {
+        fail('Valeur hors des bornes pour cet indicateur.');
+    }
+    $in['date'] = sprintf('%04d-12-31', $year);
+    $in['type'] = 'autre';
+    $in['title'] = DATA_IND[$ind][0] . ', ' . $year;
+    $extra = ['kind' => 'data', 'ind' => $ind, 'year' => $year, 'value' => round($value, 3)];
 }
 $date = is_string($in['date'] ?? null) ? $in['date'] : '';
 if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $d) || !checkdate((int) $d[2], (int) $d[3], (int) $d[1])
@@ -79,7 +107,7 @@ $id = bin2hex(random_bytes(8));
 $ct = new_token();
 $rt = new_token();
 
-$res = with_store(function (array &$store) use ($now, $ipH, $emH, $id, $ct, $rt, $bfs, $date, $type, $admin, $title, $org, $note, $src, $c) {
+$res = with_store(function (array &$store) use ($now, $ipH, $emH, $id, $ct, $rt, $bfs, $date, $type, $admin, $title, $org, $note, $src, $c, $extra) {
     // ménage: limites de débit sur 24 h, déclarations non confirmées après 7 jours
     $store['rate'] = array_values(array_filter($store['rate'], fn($r) => $r['t'] > $now - 86400));
     $store['actions'] = array_values(array_filter($store['actions'], fn($a) => !(($a['status'] ?? '') === 'pending' && $a['created_at'] < $now - 7 * 86400)));
@@ -112,7 +140,7 @@ $res = with_store(function (array &$store) use ($now, $ipH, $emH, $id, $ct, $rt,
         'id' => $id, 'status' => 'pending', 'created_at' => $now,
         'bfs' => $bfs, 'date' => $date, 'type' => $type, 'title' => $title, 'admin' => $admin, 'org' => $org, 'src' => $src, 'note' => $note,
         'email_hash' => $emH, 'confirm_hash' => hsh('c:' . $ct), 'remove_hash' => hsh('r:' . $rt),
-    ];
+    ] + $extra;
     return null;
 });
 if ($res !== null) {
@@ -122,7 +150,7 @@ if ($res !== null) {
 // Message fixe: aucun texte saisi par l'expéditeur n'y figure, hormis le nom officiel de la commune.
 $base = rtrim($c['site_url'], '/') . '/api/';
 $text = "Bonjour,\n\n"
-    . "Une action concernant la commune de " . $names[(string) $bfs] . " vient d'être déclarée sur la carte Helvetia Hex avec cette adresse e-mail.\n\n"
+    . ($kind === 'data' ? "Une donnée chiffrée" : "Une action") . " concernant la commune de " . $names[(string) $bfs] . " vient d'être déclarée sur la carte Helvetia Hex avec cette adresse e-mail.\n\n"
     . "Pour la publier, ouvrez ce lien puis confirmez :\n" . $base . "confirm.php?id=$id&t=$ct\n\n"
     . "Pour la retirer à tout moment, ouvrez ce lien :\n" . $base . "remove.php?id=$id&t=$rt\n\n"
     . "Si vous n'êtes pas à l'origine de cette déclaration, ignorez ce message : elle sera effacée dans sept jours.\n\n"

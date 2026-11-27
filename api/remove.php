@@ -16,12 +16,12 @@ foreach (read_store()['actions'] as $x) {
     }
 }
 if (!$a || ($a['status'] ?? '') === 'removed' || !hash_equals($a['remove_hash'] ?? '', hsh('r:' . $t))) {
-    page('Lien inactif', '<p>Cette action a déjà été retirée, ou le lien n\'est pas valable.</p>', 404);
+    page('Lien inactif', '<p>Cette déclaration a déjà été retirée, ou le lien n\'est pas valable.</p>', 404);
 }
 $name = communes()[(string) $a['bfs']] ?? '';
 $summary = '<div class="card"><strong>' . esc($a['title']) . '</strong><br>' . esc($name) . ', ' . esc($a['date']) . '</div>';
 if (!$post) {
-    page('Retirer l\'action', $summary . '<form method="post"><input type="hidden" name="id" value="' . esc($id) . '"><input type="hidden" name="t" value="' . esc($t) . '"><button type="submit">Retirer cette action de la carte</button></form>');
+    page('Retirer la déclaration', $summary . '<form method="post"><input type="hidden" name="id" value="' . esc($id) . '"><input type="hidden" name="t" value="' . esc($t) . '"><button type="submit">Retirer de la carte</button></form>');
 }
 $ok = with_store(function (array &$store) use ($id, $t) {
     $i = find_action($store, $id);
@@ -33,4 +33,4 @@ $ok = with_store(function (array &$store) use ($id, $t) {
     unset($store['actions'][$i]['confirm_hash']);
     return true;
 });
-page($ok ? 'Action retirée' : 'Lien inactif', $ok ? '<p>L\'action n\'apparaît plus sur la carte.</p>' : '<p>Le lien n\'est pas valable.</p>');
+page($ok ? 'Déclaration retirée' : 'Lien inactif', $ok ? '<p>La déclaration n\'apparaît plus sur la carte.</p>' : '<p>Le lien n\'est pas valable.</p>');

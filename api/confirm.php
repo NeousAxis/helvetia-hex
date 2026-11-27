@@ -18,13 +18,13 @@ foreach ($store['actions'] as $x) {
     }
 }
 if (!$a || !isset($a['confirm_hash']) || !hash_equals($a['confirm_hash'], hsh('c:' . $t))) {
-    $msg = $a && ($a['status'] ?? '') === 'published' ? 'Cette action est déjà publiée.' : 'Ce lien a expiré ou a déjà été utilisé.';
+    $msg = $a && ($a['status'] ?? '') === 'published' ? 'Cette déclaration est déjà publiée.' : 'Ce lien a expiré ou a déjà été utilisé.';
     page('Lien inactif', '<p>' . esc($msg) . '</p>', $a ? 200 : 404);
 }
 $name = communes()[(string) $a['bfs']] ?? '';
 $summary = '<div class="card"><strong>' . esc($a['title']) . '</strong><br>' . esc($name) . ', ' . esc($a['date']) . '<br>Déclarée par ' . esc($a['org']) . '</div>';
 if (!$post) {
-    page('Publier l\'action', $summary . '<form method="post"><input type="hidden" name="id" value="' . esc($id) . '"><input type="hidden" name="t" value="' . esc($t) . '"><button type="submit">Publier l\'action sur la carte</button></form>');
+    page('Publier la déclaration', $summary . '<form method="post"><input type="hidden" name="id" value="' . esc($id) . '"><input type="hidden" name="t" value="' . esc($t) . '"><button type="submit">Publier sur la carte</button></form>');
 }
 $ok = with_store(function (array &$store) use ($id, $t) {
     $i = find_action($store, $id);
@@ -36,4 +36,4 @@ $ok = with_store(function (array &$store) use ($id, $t) {
     unset($store['actions'][$i]['confirm_hash']);
     return true;
 });
-page($ok ? 'Action publiée' : 'Lien inactif', $ok ? $summary . '<p>L\'action apparaît maintenant sur la carte. Gardez l\'e-mail : il contient le lien pour la retirer.</p>' : '<p>Ce lien a expiré ou a déjà été utilisé.</p>');
+page($ok ? 'Déclaration publiée' : 'Lien inactif', $ok ? $summary . '<p>La déclaration apparaît maintenant sur la carte. Gardez l\'e-mail : il contient le lien pour la retirer.</p>' : '<p>Ce lien a expiré ou a déjà été utilisé.</p>');

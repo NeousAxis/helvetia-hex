@@ -267,7 +267,9 @@
     "year": 2050,
     "proxy": "heat",
     "odd": "7.2 et 13.2",
-    "method": "Part des bâtiments chauffés au gaz ou au mazout : registre fédéral des bâtiments. Rythme : progression annuelle de la part de chauffage renouvelable depuis 2021 (Reporter Énergie), une autre source. Le palier de 2040 étant plus exigeant, ce calcul est plutôt favorable."
+    "method": "Part des bâtiments chauffés au gaz ou au mazout : registre fédéral des bâtiments. Rythme : progression annuelle de la part de chauffage renouvelable depuis 2021 (Reporter Énergie), une autre source. Le palier de 2040 étant plus exigeant, ce calcul est plutôt favorable.",
+    "limit": "Limite des données : aucune série annuelle du chauffage par commune n'est publiée avant 2021. De plus, le registre fédéral des bâtiments n'enregistre pas partout les changements de chauffage, selon l'Office fédéral de l'environnement : la part de gaz et de mazout peut y être surestimée, ce qui peut péjorer le résultat de la commune sur ce critère. Les communes tiennent ce registre et peuvent le mettre à jour ; elles peuvent aussi déclarer ici leurs propres chiffres.",
+    "limitSrc": "https://www.bafu.admin.ch/de/co2-rechner-gebaeude"
    },
    {
     "k": "ecar",

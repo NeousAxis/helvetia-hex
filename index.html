@@ -202,6 +202,9 @@ button { font: inherit; color: inherit; }
 .rank button:hover { border-color: var(--brass); }
 .rank button span:last-child { font-variant-numeric: tabular-nums; color: var(--mute); }
 .bul { display: grid; gap: 10px; }
+.decl { margin: 0; font-size: 12px; line-height: 1.5; color: var(--paper); border-left: 2px solid var(--brass); padding-left: 8px; }
+.limit { margin: 0; font-size: 12px; line-height: 1.5; color: var(--paper); background: color-mix(in oklab, var(--brass) 14%, transparent); border-radius: 4px; padding: 8px 10px; }
+.limit a { color: var(--paper); }
 .eng-big { display: flex; align-items: center; gap: 12px; background: var(--slate-2); border-radius: 6px; padding: 12px; }
 .eng-big .nt { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .eng-big .nt small { font-size: 15px; color: var(--mute); font-weight: 600; }
@@ -378,6 +381,7 @@ let dirty = true;
 const API_BASE = (document.querySelector('meta[name="hh-api"]') || {}).content || null;
 let SR = null;            // séries temporelles (series.json)
 let ACTS = [];            // actions du registre partagé
+let DECL = [];            // données chiffrées déclarées par les administrations (registre public)
 let DB = null, USER = null, canWrite = null, myId = null, dbState = "local";
 const tIdx = {}, tBase = {};
 let tChange = false, tPlay = null;
@@ -1629,7 +1633,8 @@ function transitionHTML(c) {
   return `<div class="sec"><h3>Transition énergétique</h3><div class="rows">${rows}</div>
       <div class="spark-key"><span><i style="background:var(--brass)"></i>Commune</span><span><i style="background:var(--mute)"></i>Suisse</span><span>Suivi depuis ${SR.pv.years[0]} pour le solaire, ${SR.heat.years[0]} pour le chauffage et les voitures, ${SR.no2.years[0]} pour le NO₂</span></div></div>
     <div class="sec"><h3>Chauffage des bâtiments, ${esc(SR.heating.date)}</h3>${heatStack(c)}<div class="rows" style="margin-top:7px">${row("Bâtiments au-dessus de 20 kg CO₂/m²·an", co === null || co === undefined ? NA : co + " %")}</div></div>
-    <div class="sec" id="acts-sec"><h3>Actions publiques</h3><div id="acts-list">${actionsListHTML(c)}</div><div id="acts-add">${addHTML(c)}</div></div>`;
+    <div class="sec" id="acts-sec"><h3>Actions publiques</h3><div id="acts-list">${actionsListHTML(c)}</div><div id="acts-add">${addHTML(c)}</div></div>
+    <div class="sec" id="decl-sec"><h3>Données déclarées par la commune</h3><div id="decl-list">${declListHTML(c)}</div><div id="decl-add">${declFormHTML(c)}</div></div>`;
 }
 function actionsListHTML(c) {
   const acts = actionsOf(c);
@@ -1710,8 +1715,109 @@ function wireV2(p) {
     }
   });
   p.querySelectorAll("[data-guide]").forEach((b) => b.addEventListener("click", showGuide));
+  wireDecl(p);
   const bt = p.querySelector("#bilan-type");
   if (bt) bt.addEventListener("change", () => { bilanType = bt.value; showNation(); });
+}
+
+/* données chiffrées déclarées par une administration pour sa commune */
+const DECL_IND = {
+  heat: { n: "Part des bâtiments chauffés aux énergies renouvelables", u: "%", k: "heat" },
+  fos: { n: "Part des bâtiments chauffés au gaz ou au mazout", u: "%", k: "fos" },
+  ecar: { n: "Part des voitures électriques dans le parc", u: "%", k: "ecar" },
+  pvkw: { n: "Puissance solaire installée dans la commune", u: "kW", k: "pv" },
+};
+function apiToData(x) {
+  if (!x || typeof x !== "object" || x.kind !== "data" || !DECL_IND[x.ind]) return null;
+  const c = NR2C.get(+x.bfs), year = +x.year, value = +x.value;
+  if (c === undefined || !(year >= 1990 && year <= 2100) || !Number.isFinite(value)) return null;
+  return { id: "d-" + String(x.id || "").replace(/[^a-f0-9]/g, "").slice(0, 32), c, ind: x.ind, year, value,
+    org: String(x.org || "").slice(0, 120), admin: String(x.admin || "").slice(0, 40), src: String(x.src || "").slice(0, 500), note: String(x.note || "").slice(0, 600) };
+}
+// série déclarée dans l'unité de l'indicateur de la carte (solaire: kW convertis en W par habitant)
+function declSeries(c, k) {
+  const pts = new Map();
+  for (const d of DECL) {
+    if (d.c !== c || DECL_IND[d.ind].k !== k) continue;
+    const v = d.ind === "pvkw" ? (W.communes.pop[c] > 0 ? (d.value * 1000) / W.communes.pop[c] : null) : d.value;
+    if (v !== null) pts.set(d.year, { year: d.year, v, d });
+  }
+  return [...pts.values()].sort((a, b) => a.year - b.year);
+}
+// rythme selon les données déclarées: dernière valeur et rythme sur au plus cinq ans
+function declCrit(cr, c) {
+  const dir = BIND.find((x) => x.k === cr.k).dir;
+  let S = declSeries(c, cr.k), viaProxy = false;
+  if (S.length < 2 && cr.proxy) { S = declSeries(c, cr.proxy); viaProxy = true; }
+  if (S.length < 2) return null;
+  const last = S[S.length - 1], first = S.find((p) => p.year >= last.year - 5) || S[0];
+  if (first.year >= last.year) return null;
+  const rate = (last.v - first.v) / (last.year - first.year);
+  const pace = viaProxy ? rate : dir * rate;
+  const own = viaProxy ? null : last.v;
+  if (own !== null && dir * (own - cr.target) >= 0) return { met: true, ratio: 1.25, last, first, viaProxy, pace };
+  const cur = own !== null ? own : engageCrit(cr, "c", c) ? engageCrit(cr, "c", c).v : null;
+  if (cur === null) return null;
+  const left = cr.year - (last.year + 1); if (left <= 0) return null;
+  const need = Math.abs(cr.target - cur) / left;
+  return { met: false, ratio: pace / need, pace, need, last, first, viaProxy, cur };
+}
+function declLineHTML(cr, c) {
+  const m = declCrit(cr, c); if (!m) return "";
+  const d = BIND.find((x) => x.k === (m.viaProxy ? cr.proxy : cr.k)), u = d.unit === "%" ? " point" : " " + d.unit, num = (x) => (d.dec ? fmt1.format(x) : nf(x));
+  const who = [...new Set(declSeries(c, m.viaProxy ? cr.proxy : cr.k).map((p) => p.d.org).filter(Boolean))].join(", ");
+  return `<p class="decl">Selon les données déclarées par ${esc(who || "la commune")} (non vérifiées par Régénère Plus) : ${m.viaProxy ? `${d.name.toLowerCase()}, ` : ""}${fmtB(d.k, m.last.v)} en ${m.last.year}${m.met ? ", objectif atteint" : ` ; de ${m.first.year} à ${m.last.year}, ${fmtRate(d.k, m.pace)}, soit <b>${pctTxt(m.ratio)}</b> du rythme nécessaire`}.</p>`;
+}
+function declListHTML(c) {
+  const L = DECL.filter((d) => d.c === c).sort((a, b) => a.ind.localeCompare(b.ind) || a.year - b.year);
+  if (!L.length) return '<p class="note" style="margin:0">Aucune donnée déclarée pour cette commune.</p>';
+  return `<div class="table"><div class="tr th"><span>Indicateur</span><span>Année</span><span>Valeur</span><span>Source</span></div>${L.map((d) => `<div class="tr"><span>${esc(DECL_IND[d.ind].n)}</span><span>${d.year}</span><span>${esc((DECL_IND[d.ind].u === "kW" ? nf(d.value) : fmt1.format(d.value)) + " " + DECL_IND[d.ind].u)}</span><span>${/^https:\/\//.test(d.src) ? `<a href="${esc(d.src)}" target="_blank" rel="noopener noreferrer">${esc(d.org || "source")}</a>` : esc(d.org)}</span></div>`).join("")}</div>
+    <p class="note" style="margin-top:6px">Déclarées par les administrations, non vérifiées par Régénère Plus. Elles s'affichent à côté des données fédérales, sans les remplacer.</p>`;
+}
+function declFormHTML(c) {
+  if (!API_BASE) return '<p class="note" style="margin-top:8px">La déclaration de données se fait sur la carte publiée, regenereplus.ch/carte.</p>';
+  return `<details class="form-wrap"><summary class="btn small">Déclarer des données chiffrées</summary>
+    <form class="form" id="decl-form" data-c="${c}" novalidate>
+      <p class="note" style="margin:0">Pour les communes, cantons et administrations : une valeur par année, tirée de votre propre statistique (bilan énergétique, registre communal, inventaire). Déclarez plusieurs années pour que la carte calcule votre rythme.</p>
+      <label>Indicateur<select id="df-ind">${Object.entries(DECL_IND).map(([k, v]) => `<option value="${k}">${esc(v.n)} (${v.u})</option>`).join("")}</select></label>
+      <div class="row2"><label>Année<input id="df-year" type="number" required min="1990" max="${new Date().getFullYear()}" step="1"></label>
+      <label>Valeur<input id="df-value" type="text" required inputmode="decimal" maxlength="16" placeholder="Par exemple : 71,5"></label></div>
+      <div class="row2"><label>Porteur<select id="df-admin">${ADMINS.map((a) => `<option>${a}</option>`).join("")}</select></label>
+      <label>Organisation<input id="df-org" required maxlength="120" placeholder="Par exemple : Ville de Lausanne, service de l'énergie"></label></div>
+      <label>Source publique (lien https)<input id="df-src" type="url" required placeholder="https://"></label>
+      <label>Méthode ou remarque<textarea id="df-note" maxlength="600" placeholder="Comment la valeur a été établie"></textarea></label>
+      <label>Votre e-mail<input id="df-email" type="email" required maxlength="200" autocomplete="email"></label>
+      <p class="note" style="margin:0">L'adresse sert seulement à confirmer la déclaration et à pouvoir la retirer. Elle n'est ni publiée ni conservée en clair.</p>
+      <label class="hp" aria-hidden="true">Site web<input id="df-web" tabindex="-1" autocomplete="off"></label>
+      <div class="trow"><button class="btn primary" type="submit">Envoyer</button><span class="msg" id="df-msg" aria-live="polite"></span></div>
+    </form></details>`;
+}
+function wireDecl(p) {
+  p.querySelectorAll("[data-todecl]").forEach((l) => l.addEventListener("click", (e) => {
+    e.preventDefault();
+    const sec = document.getElementById("decl-sec"); if (!sec) return;
+    const det = sec.querySelector("details"); if (det) det.open = true;
+    sec.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  const f = p.querySelector("#decl-form");
+  if (!f) return;
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const c = +f.dataset.c, m = f.querySelector("#df-msg"), q = (id) => f.querySelector(id).value.trim();
+    const ind = q("#df-ind"), year = +q("#df-year"), value = q("#df-value").replace(",", "."), org = q("#df-org"), src = q("#df-src"), email = q("#df-email");
+    if (!(year >= 1990 && year <= new Date().getFullYear())) { m.textContent = "Indiquez une année entre 1990 et aujourd'hui."; return; }
+    if (value === "" || !Number.isFinite(+value) || +value < 0 || (DECL_IND[ind].u === "%" && +value > 100)) { m.textContent = DECL_IND[ind].u === "%" ? "La valeur est un pourcentage, entre 0 et 100." : "Indiquez une puissance en kW."; return; }
+    if (!org || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { m.textContent = "Indiquez l'organisation et une adresse e-mail valide."; return; }
+    if (!/^https:\/\//.test(src)) { m.textContent = "Une source publique (lien https://) est nécessaire."; return; }
+    m.textContent = "Envoi…";
+    try {
+      const r = await fetch(API_BASE + "actions.php", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ kind: "data", bfs: W.communes.nr[c], ind, year, value: +value, admin: q("#df-admin"), org, src, note: q("#df-note"), email, website: f.querySelector("#df-web").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) { f.reset(); m.textContent = "Merci. Un e-mail de confirmation vient d'être envoyé : la donnée sera publiée dès que vous aurez cliqué sur le lien."; }
+      else m.textContent = j.error || "L'envoi a échoué. Réessayez dans un instant.";
+    } catch (err) { m.textContent = "L'envoi a échoué. Vérifiez votre connexion et réessayez."; }
+  });
 }
 
 /* registre partagé */
@@ -1737,7 +1843,10 @@ async function initApi() {
     const r = await fetch(API_BASE + "actions.php", { headers: { Accept: "application/json" } });
     if (!r.ok) throw new Error(String(r.status));
     const rows = await r.json();
-    ACTS = (Array.isArray(rows) ? rows : []).map(apiToAction).filter(Boolean);
+    const all = Array.isArray(rows) ? rows : [];
+    ACTS = all.filter((x) => !x || x.kind !== "data").map(apiToAction).filter(Boolean);
+    DECL = all.filter((x) => x && x.kind === "data").map(apiToData).filter(Boolean);
+    ENG_CACHE.clear();
     dbState = "ok";
   } catch (e) { dbState = "error"; }
   refreshActs();
@@ -1786,6 +1895,10 @@ function refreshActs() {
   if (L && selected && selected.type === "commune") { L.innerHTML = actionsListHTML(selected.c); wireV2(L); }
   const A = document.getElementById("acts-add");
   if (A && selected && selected.type === "commune" && !A.querySelector("details[open]")) { A.innerHTML = addHTML(selected.c); wireV2(A); }
+  const D = document.getElementById("decl-list");
+  if (D && selected && selected.type === "commune") D.innerHTML = declListHTML(selected.c);
+  const E = document.getElementById("eng-sec");
+  if (E && selected && selected.type === "commune" && DECL.some((d) => d.c === selected.c)) { E.outerHTML = engageBlockHTML(selected.c); const N = document.getElementById("eng-sec"); if (N) N.querySelectorAll("[data-engov]").forEach((b) => b.addEventListener("click", showEngageOverview)); }
 }
 
 /* avant / après une action, pour une commune */
@@ -1851,7 +1964,7 @@ function renderImpact() {
 </div>`;
   } else {
     const t = {
-      nopre: `Pas de période avant : la série « ${I.name} » commence en ${r.first} et l'action date de ${S.year}. Choisissez un autre indicateur ou une année plus récente.`,
+      nopre: `Pas de période avant : la série « ${I.name} » commence en ${r.first} et l'action date de ${S.year}.${S.ind === "heat" || S.ind === "ecar" ? " Aucune série annuelle par commune n'est publiée avant 2021 pour cet indicateur. La commune peut déclarer ses propres chiffres dans sa fiche, section « Données déclarées par la commune »." : " Choisissez un autre indicateur ou une année plus récente."}`,
       nopost: `Année trop récente : la série s'arrête en ${r.lastL}.`,
       nodata: "Pas de données pour cette commune sur cette période.",
     }[r.status];
@@ -1950,7 +2063,7 @@ function renderEngageLegend(el) {
   const b = el.querySelector("#lg-eng"); if (b) b.addEventListener("click", showEngageOverview);
 }
 function critNeedTxt(cr, m) {
-  const d = BIND.find((x) => x.k === cr.k), u = d.unit === "%" ? " point" : " " + d.unit, pl = (x) => (d.unit === "%" && Math.abs(x) >= 2 ? "s" : ""), num = (x) => (d.dec ? fmt1.format(x) : nf(x));
+  const d = BIND.find((x) => x.k === cr.k), u = d.unit === "%" ? " point" : " " + d.unit, num = (x) => (d.dec || d.unit === "%" ? fmt1.format(x) : nf(x)), pl = (x) => (d.unit === "%" && Math.abs(+num(x).replace(",", ".")) >= 2 ? "s" : "");
   if (m.met) return `Aujourd'hui ${fmtB(cr.k, m.v)} : objectif déjà atteint.`;
   return `Aujourd'hui ${fmtB(cr.k, m.v)}. Rythme nécessaire pour ${cr.year} : <b>${num(m.need)}${u}${pl(m.need)} par an</b>. Rythme actuel : <b>${num(m.pace)}${u}${pl(m.pace)} par an</b>. Valeur en ${cr.year} si ce rythme se maintient : ${fmtB(cr.k, m.proj)} ; ${reachTxt(m)}.`;
 }
@@ -1964,13 +2077,15 @@ function engageBlockHTML(c) {
     return `<div class="eng-crit"><h4><span>${esc(cr.name)}</span><span>${m ? pctTxt(m.ratio) : '<span class="na">pas de données</span>'}</span></h4>
       <p>Engagement : ${esc(cr.engagement)}${srcLink(cr.src)}</p>
       ${m ? `<p>${critNeedTxt(cr, m)}</p>` : ""}
+      ${declLineHTML(cr, c)}
+      ${cr.limit ? `<p class="limit">${esc(cr.limit)}${srcLink(cr.limitSrc)} <a href="#decl-sec" data-todecl>Déclarer les données de la commune</a></p>` : ""}
       <div class="eng-lv">${rows.map(([l, mm, me]) => lvRowHTML(l, mm, me, 1)).join("")}</div>
       ${E.levels && E.levels.eu && E.levels.eu[cr.k] ? `<p style="font-size:11px">Europe : rythme mesuré face à son propre objectif. ${esc(E.levels.eu[cr.k].label)}${srcLink(E.levels.eu[cr.k].src)}. ${esc(E.levels.eu[cr.k].note || "")}</p>` : ""}
       ${cr.method ? `<p style="font-size:11px">${esc(cr.method)}</p>` : ""}</div>`;
   }).join("");
   const head = g ? `<div class="eng-big"><span class="nt">${g.ratio >= 1 ? "100 %" : pctTxt(g.ratio)}</span><p>${esc(cc.n[c])} avance à ${g.ratio >= 1 ? "100 % ou plus" : pctTxt(g.ratio)} du rythme nécessaire pour atteindre, aux dates fixées par la loi, les objectifs climatiques de la Suisse (moyenne de ${g.n} critères).</p></div>` : `<p class="note">Données insuffisantes pour cette commune.</p>`;
   const cmp = `<div class="eng-lv">${lvRowHTML(cc.n[c], g, true, nT)}${lvRowHTML(K.n, engageLevel("k", c), false, nT)}${lvRowHTML("Suisse", engageLevel("ch", c), false, nT)}${lvRowHTML("Europe", engageLevel("eu"), false, nT)}${lvRowHTML("Monde", engageLevel("world"), false, nT)}</div>`;
-  return `<div class="sec"><h3>Rythme face aux engagements</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Rythme actuel divisé par le rythme nécessaire. 100 % : au rythme actuel, l'objectif est atteint à la date prévue. <button class="btn small" data-engov style="margin-top:6px">Méthode et sources</button></p>${crits}</div></div>`;
+  return `<div class="sec" id="eng-sec"><h3>Rythme face aux engagements</h3><div class="bul">${head}${cmp}<p class="note" style="margin:0">Rythme actuel divisé par le rythme nécessaire. 100 % : au rythme actuel, l'objectif est atteint à la date prévue. <button class="btn small" data-engov style="margin-top:6px">Méthode et sources</button></p>${crits}</div></div>`;
 }
 function showEngageOverview() {
   selected = null; selPath = null; dirty = true;
@@ -2051,7 +2166,7 @@ function bRank(list, vals, c, dir) {
   let better = 0; for (const j of list) if (dir * (vals[j] - v) > 0) better++;
   return better + 1;
 }
-function fmtB(k, v) { const d = BIND.find((x) => x.k === k); return (d.dec && !Number.isInteger(v) ? fmt1.format(v) : nf(v)) + " " + d.unit; }
+function fmtB(k, v) { const d = BIND.find((x) => x.k === k); return (!Number.isInteger(v) && (d.dec || d.unit === "%") ? fmt1.format(v) : nf(v)) + " " + d.unit; }
 function stripHTML(k, c, refs, peers) {
   const S = bStats(k), v = S.vals[c];
   const marks = [{ v: S.ch, cls: "", t: "Suisse" }, { v: S.kt[W.communes.kt[c]], cls: "", t: "Canton" }].concat(refs);
@@ -2189,7 +2304,8 @@ function actionPace(c, year, ind) {
 // x: rythme orienté vers l'objectif; l'affichage revient au sens réel de l'indicateur (hausse ou baisse)
 function fmtRate(ind, x) {
   const d = BIND.find((k) => k.k === ind), raw = d.dir * x, a = Math.abs(raw), u = d.unit === "%" ? " point" : " " + d.unit;
-  const num = (d.dec ? fmt1.format(a) : nf(a)) + u + (d.unit === "%" && a >= 2 ? "s" : "");
+  const shown = d.dec || d.unit === "%" ? fmt1.format(a) : nf(a);
+  const num = shown + u + (d.unit === "%" && +shown.replace(",", ".") >= 2 ? "s" : "");
   return a < 1e-9 ? "stable" : `${raw > 0 ? "hausse" : "baisse"} de ${num} par an`;
 }
 const indVerb = (ind) => (BIND.find((x) => x.k === ind).dir > 0 ? "hausse" : "baisse");
